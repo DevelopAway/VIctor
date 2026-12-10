@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>de.developaway.victor</string>
+    <key>CFBundleName</key><string>VIctor</string>
+    <key>CFBundleExecutable</key><string>fg60</string>
+    <key>CFBundleIconFile</key><string>VIctor</string>
+    <key>CFBundleIconName</key><string>VIctor</string>
+    <key>CFBundleDisplayName</key><string>VIctor</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <!-- Version YY.M.PATCH (26.12.0 = first release of December 2026) and build number +1 per release: tools/bump.sh -->
+    <key>CFBundleShortVersionString</key><string>26.12.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>NSHumanReadableCopyright</key><string>© 2026 Sydney Fesser</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <!-- No Game Mode: it throttles background apps, and the app whose window is captured is one
+         (measured: source app down to 5 new frames per second). Pacing is the same without it. -->
+    <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
+    <key>LSSupportsGameMode</key><false/>
+    <key>NSCameraUseContinuityCameraDeviceType</key><true/>
+    <key>NSCameraUsageDescription</key><string>VIctor reads video from your capture card.</string>
+    <key>NSMicrophoneUsageDescription</key><string>VIctor plays the capture card's audio.</string>
+</dict>
+</plist>

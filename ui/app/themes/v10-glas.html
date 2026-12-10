@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en" class="boot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>VIctor · v10 Liquid Glass</title>
+<!-- ?mock: App-Attrappe vor der Brücke laden (Browser-Test des App-Modus) -->
+<script>(function(q){if(/[?&]mock(&|=|$)/.test(q))document.write('<script src="../mock-app.js"><\/script>')})(location.search)</script>
+<script>(function(q){if(/[?&]audit(&|=|$)/.test(q))document.write('<script src="../align-audit.js"><\/script>')})(location.search)</script>
+<script src="../bridge.js"></script>
+<style>
+/* ===== Tokens (research/ui_designregeln_2026.md §11 + ui_inspiration_2026.md §5) ===== */
+:root{
+  color-scheme:dark;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --font-mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-win:26px;--r-full:999px;
+  --dur-1:100ms;--dur-2:150ms;--dur-3:200ms;--dur-4:250ms;--dur-5:250ms;
+  --ease-out:cubic-bezier(.2,0,0,1);
+  --ease-enter:cubic-bezier(.05,.7,.1,1);
+  --ease-exit:cubic-bezier(.3,0,.8,.15);
+  --ease-sheet:cubic-bezier(.32,.72,0,1);
+  --spring-smooth:cubic-bezier(.32,.72,0,1);
+  --spring-snappy:cubic-bezier(.2,0,0,1);
+  --ind-dur:250ms;
+
+  --desk:#1E2125;--desk-text:rgba(237,239,241,.80);
+  --text-1:#EDEFF1;--text-2:#C4C8CC;--text-3:#8E9297;
+  --line-subtle:rgba(255,255,255,.08);--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.22);
+  --hover:rgba(255,255,255,.08);--pressed:rgba(255,255,255,.14);
+  --accent-fill:#006AD9;--accent-fill-hover:#0A74E6;--accent-text:#6CB0FF;--accent-subtle:rgba(64,150,255,.22);--on-accent:#F7F8FA;
+  --warn:#FFC73A;--error:#FF645F;
+  /* Glas „regular“: Tönung hinter Text, deckend genug auch ohne Unschärfe (≥ 6:1 für Sekundärtext) */
+  --glass-tint:rgba(28,30,33,.64);
+  --glass-tint-strong:rgba(32,34,37,.80);
+  --glass-solid:#2A2C30;
+  --shadow-float:0 0 0 .5px rgba(0,0,0,.55);
+  --shadow-pop:0 0 0 .5px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.25),0 16px 40px rgba(0,0,0,.45);
+  --real:#EDEFF1;--gen:rgba(108,176,255,.9);
+}
+@supports (animation-timing-function: linear(0, 1)){
+  :root{
+    --spring-smooth:linear(0,.047,.151,.274,.398,.51,.609,.691,.758,.813,.856,.89,.916,.936,.952,.964,.973,.98,.985,.989,.992,.994,.995,.997,.998,.998,.999,1);
+    --spring-bouncy:linear(0,.027,.096,.193,.307,.427,.546,.658,.759,.846,.92,.979,1.024,1.056,1.078,1.09,1.095,1.093,1.087,1.079,1.068,1.057,1.046,1.035,1.025,1.016,1.009,1.003,.999,.995,.993,.992,.991,.991,.992,.992,.993,.994,.995,.996,1);
+    --spring-snappy:linear(0,.044,.146,.274,.405,.529,.638,.73,.805,.863,.908,.941,.965,.982,.993,.999,1.003,1.006,1.006,1.006,1.006,1.005,1.004,1.003,1.003,1.002,1.001,1);
+  }
+}
+
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--desk)}
+body{font:400 13px/16px var(--font);color:var(--text-1);-webkit-font-smoothing:antialiased;min-height:1000px}
+button,input{font:inherit;color:inherit}
+button{cursor:default;-webkit-user-select:none;user-select:none}
+.num{font-variant-numeric:tabular-nums}
+:focus{outline:none}
+:focus-visible{box-shadow:0 0 0 2px rgba(20,21,24,.9),0 0 0 4px color-mix(in oklab,var(--accent-text) 75%,transparent)!important;transition:none!important}
+kbd{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:var(--r-xs);box-shadow:inset 0 0 0 1px var(--line);font:500 10px/1 var(--font);color:var(--text-3)}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== Bühne ===== */
+.stage{position:relative;width:1440px;height:1000px;margin:0 auto;overflow:hidden}
+.menubar{position:absolute;inset:0 0 auto 0;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;font-size:13px;color:var(--desk-text)}
+.menubar .mb-l{display:flex;gap:20px;align-items:center}
+.menubar .mb-l b{font-weight:600}
+.menubar .mb-r{display:flex;gap:12px;align-items:center}
+.mb-extra{display:grid;place-items:center;width:28px;height:20px;border:0;background:none;border-radius:var(--r-xs);color:var(--desk-text);position:relative}
+.mb-extra:hover,.mb-extra[aria-expanded="true"]{background:rgba(255,255,255,.14)}
+.mb-extra i{position:absolute;right:4px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--error);opacity:0;transition:opacity var(--dur-2) var(--ease-out)}
+.mb-extra.rec i{opacity:1}.mb-extra.warn i{opacity:1;background:var(--warn)}
+
+/* ===== Fenster: Hintergrund = unscharfe Kopie des Spielbilds ===== */
+.window{--side:266px;--insp:286px;--segw:136px;position:absolute;left:40px;top:40px;width:1360px;height:820px;border-radius:var(--r-win);overflow:hidden;background:#131417;
+  box-shadow:0 0 0 1px rgba(0,0,0,.65),0 0 0 .5px rgba(255,255,255,.14) inset,0 10px 24px rgba(0,0,0,.30),0 30px 80px rgba(0,0,0,.55)}
+@supports (corner-shape: squircle){.window{corner-shape:squircle;border-radius:34px}}
+.wbg{position:absolute;inset:-90px;pointer-events:none}
+.wbg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(56px) saturate(1.5) brightness(.8);opacity:0;transition:opacity 1200ms ease-in-out}
+.wbg img.on{opacity:1}
+.wbg.off img{opacity:0!important;transition:opacity var(--dur-4) var(--ease-out)}
+.wbg.dim img.on{opacity:.45}
+/* Abdunklung + Vignette: Glow am stärksten um die Vorschau, zu den Fensterrändern blendet er fast ganz aus (wie YouTube Ambient) */
+.wscrim{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 85% at 50% 40%,rgba(12,13,15,0) 40%,rgba(12,13,15,.35) 70%,rgba(12,13,15,.78) 100%),rgba(12,13,15,var(--scrim,.70))}
+
+/* ===== Glas (nur Steuer-Ebene) ===== */
+.glass{position:absolute;isolation:isolate;background:var(--glass-tint);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:var(--shadow-float)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(155deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.09) 18%,rgba(255,255,255,.03) 48%,rgba(255,255,255,.05) 82%,rgba(255,255,255,.13) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(0,0,0,.16)}
+.glass.static{position:relative}
+@media (prefers-reduced-transparency: reduce){.glass,.pop,.toast{background:var(--glass-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+/* Seitenleiste (schwebend, konzentrisch: 26 − 10 = 16) */
+.side{left:10px;top:10px;bottom:10px;width:var(--side);border-radius:var(--r-xl);padding:12px 16px 16px;display:flex;flex-direction:column}
+.lights{display:flex;gap:8px;padding:8px 0 0;height:28px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#FF5F57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.3)}
+.lights i:nth-child(2){background:#FEBC2E}.lights i:nth-child(3){background:#28C840}
+.sh{display:flex;align-items:center;justify-content:space-between;margin:20px 0 8px;font-size:11px;line-height:14px;font-weight:600;color:var(--text-2)}
+.sh:first-of-type{margin-top:16px}
+/* Listen sitzen in derselben Mulde wie die Segmente rechts; Auswahl = derselbe Glas-Daumen (neutral, nicht blau) */
+.well{display:flex;flex-direction:column;gap:2px;padding:2px;border-radius:var(--r-md);background:rgba(0,0,0,.22);box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 0 0 .5px rgba(255,255,255,.06)}
+.well .sline{padding:8px}
+.srow{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 8px;border:0;border-radius:var(--r-sm);background:none;text-align:left;transition:background-color var(--dur-1) var(--ease-out),box-shadow var(--dur-2) var(--ease-out)}
+.srow:hover{background:rgba(255,255,255,.06)}
+.srow:active{background:rgba(255,255,255,.10)}
+.srow.solo{border-radius:var(--r-md);background:rgba(0,0,0,.22);box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 0 0 .5px rgba(255,255,255,.06)}
+.srow.solo:hover{background:rgba(255,255,255,.06)}.srow.solo:active{background:rgba(255,255,255,.10)}
+.srow .si{color:var(--text-2);display:grid;place-items:center;width:20px;transition:color var(--dur-2) var(--ease-out)}
+.srow .st{display:flex;flex-direction:column;min-width:0;flex:1}
+.srow .sn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .ss{font-size:11px;line-height:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow[aria-checked="true"]{background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.25)}
+.srow[aria-checked="true"] .si{color:var(--text-1)}
+.srow[aria-checked="true"] .sn{font-weight:500}
+.srow[disabled]{opacity:.45;pointer-events:none}
+.srow .sig{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)}
+.srow .sig i{width:6px;height:6px;border-radius:50%;background:var(--accent-text)}
+.srow .sig.warn{color:var(--warn)}.srow .sig.warn i{background:none;box-shadow:inset 0 0 0 1.5px var(--warn)}
+.srow .sig.err{color:var(--error)}.srow .sig.err i{background:var(--error);border-radius:0}
+.srow .sig.busy i{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.sline{padding:6px 0 0;font-size:11px;line-height:14px;color:var(--text-2)}
+.sline.warn{color:var(--warn)}
+.sline b{font-weight:500;color:var(--text-1)}
+.plain{align-self:flex-start;border:0;background:none;padding:3px 4px;margin:3px -4px 0;font-size:11px;color:var(--accent-text);border-radius:var(--r-xs);text-align:left}
+.plain:hover{text-decoration:underline}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:0}
+.swrow.sub{padding-left:20px}
+.swrow.dis{opacity:.45;pointer-events:none}
+.swrow .swl{display:flex;flex-direction:column}
+.swrow .swl small{font-size:11px;line-height:14px;color:var(--text-2)}
+.side .grow{flex:1}
+.sfoot{padding:8px 0 0;font-size:11px;line-height:14px;color:var(--text-3)}
+.srow[hidden]{display:none}
+.srow .ss.warn{color:var(--warn)}.srow .ss.err{color:var(--error);font-weight:600}
+.srow>kbd{margin-left:auto;flex:none}
+#btnMark{margin-top:8px}
+#rowVoll{margin-top:8px}
+#btnThemeSel{margin:8px -8px 0;width:calc(100% + 16px)}
+#btnMark.done .si{color:var(--accent-text)}
+
+/* Schalter (macOS 26 Liquid Glass): weißer Kapsel-Knopf; beim Drücken wird er zur klaren Glaslinse, größer als die Spur,
+   die Spur scheint durch; beim Loslassen federt er mit leichtem Überschwingen zurück. Nur beim Drücken Glas-Filter (kein Dauer-Effekt). */
+.sw{position:relative;flex:none;width:40px;height:22px;border:0;padding:0;border-radius:var(--r-full);background:rgba(120,120,128,.32);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08),inset 0 1px 2px rgba(0,0,0,.28);transition:background-color var(--dur-3) var(--ease-out)}
+.sw i{position:absolute;left:2px;top:2px;width:26px;height:18px;border-radius:var(--r-full);background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.30),0 2px 6px rgba(0,0,0,.12);
+  transition:transform 480ms var(--spring-bouncy),background-color var(--dur-3) var(--ease-out),box-shadow var(--dur-3) var(--ease-out)}
+.sw[aria-checked="true"]{background:var(--accent-fill)}
+.sw[aria-checked="true"] i{transform:translateX(10px)}
+.sw:active i{transform:scale(1.42,1.56);background:rgba(255,255,255,.06);-webkit-backdrop-filter:saturate(1.8) brightness(1.12);backdrop-filter:saturate(1.8) brightness(1.12);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.55),inset 0 1px 1px rgba(255,255,255,.80),inset 0 -1px 1.5px rgba(255,255,255,.35),inset 0 0 4px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.30);
+  transition:transform 260ms var(--spring-snappy),background-color var(--dur-2) var(--ease-out),box-shadow var(--dur-2) var(--ease-out)}
+.sw[aria-checked="true"]:active i{transform:translateX(10px) scale(1.42,1.56)}
+.sw[disabled]{opacity:.45}
+.sw[disabled] i{transform:none}.sw[disabled][aria-checked="true"] i{transform:translateX(10px)}
+
+/* Werkzeugleiste: Glas-Gruppen schweben über dem Inhalt */
+.tbar{position:absolute;left:calc(var(--side) + 10px);right:10px;top:10px;height:48px;pointer-events:none}
+.tbar>*{pointer-events:auto}
+.title{position:absolute;left:20px;top:14px;font-size:13px;line-height:20px;font-weight:600;color:var(--text-2)}
+/* Schmal + „Eigene“ sichtbar: die mittige Leiste reicht bis an den Titel „VIctor“ (Abstand = (Breite − 1154 px) / 2,
+   bei 1100 px −27 px). Wie eine macOS-Symbolleiste tritt dann der Titel zurück; ab 1190 px bleiben ≥ 16 px Luft. */
+.title{transition:opacity var(--dur-3) var(--ease-out)}
+@media (max-width:1189px){.tbar:has(.eig.show) .title{opacity:0}}
+.tseg-wrap{position:absolute;left:calc((100% - var(--insp)) / 2);top:6px;transform:translateX(-50%);height:36px;border-radius:var(--r-full)}
+.tseg{position:relative;display:flex;height:36px;padding:4px;border-radius:var(--r-full)}
+.tseg button{position:relative;z-index:1;flex:none;width:var(--segw);height:28px;padding:0;border:0;background:none;border-radius:var(--r-full);font-size:13px;color:var(--text-2);white-space:nowrap;transition:color var(--dur-2) var(--ease-out),opacity var(--dur-3) var(--ease-out)}
+.tseg button:hover{color:var(--text-1)}
+.tseg button[aria-checked="true"]{color:var(--text-1);font-weight:500}
+.tseg .eig{width:0;opacity:0;overflow:hidden;transition:width var(--dur-4) var(--ease-sheet),opacity var(--dur-3) var(--ease-out)}
+.tseg .eig.show{width:var(--segw);opacity:1}
+.thumb{position:absolute;z-index:0;left:0;top:4px;height:28px;width:0;pointer-events:none;transition:transform var(--ind-dur) var(--spring-smooth),width var(--ind-dur) var(--spring-smooth),opacity var(--dur-2) var(--ease-out)}
+.thumb i{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.25)}
+.tseg .thumb{border-radius:var(--r-full)}
+.thumb.lift i{animation:lift var(--dur-4) var(--ease-out)}
+@keyframes lift{0%{transform:none}35%{transform:scale(1.04,1.12);background:rgba(255,255,255,.22)}100%{transform:none}}
+.tright{position:absolute;right:0;top:6px;display:flex;gap:8px;align-items:center}
+.gbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;min-width:36px;padding:0 16px;border:0;border-radius:var(--r-full);font-weight:500;color:var(--text-1);transition:transform var(--dur-1) var(--ease-out),background-color var(--dur-2) var(--ease-out)}
+.gbtn.icon{padding:0;width:36px}
+.gbtn:hover{background:rgba(48,50,54,.72)}
+.gbtn:active{transform:scale(.97)}
+.gbtn .recdot{width:8px;height:8px;border-radius:50%;background:var(--error);transition:border-radius var(--dur-2) var(--ease-out)}
+.gbtn.recording .recdot{border-radius:0}
+.gbtn[disabled]{opacity:.45;pointer-events:none}
+.gbtn.prim{background:color-mix(in oklab,var(--accent-fill) 92%,transparent);color:var(--on-accent);font-weight:600;padding:0 16px}
+.gbtn.prim:hover{background:var(--accent-fill-hover)}
+.gbtn.prim.stop{background:var(--glass-tint);color:var(--text-1)}
+.gbtn.prim.stop:hover{background:rgba(48,50,54,.72)}
+.gbtn svg.pi{width:12px;height:12px;fill:currentColor;stroke:none}
+.pr-lab{transition:opacity var(--dur-2) var(--ease-out),filter var(--dur-2) var(--ease-out)}
+.pr-lab.swap{opacity:0;filter:blur(2px)}
+
+/* Inspektor (schwebend rechts) */
+.insp{right:10px;top:68px;bottom:10px;width:var(--insp);border-radius:var(--r-xl);padding:12px 16px 16px;display:flex;flex-direction:column}
+.ih{display:flex;align-items:center;justify-content:space-between;margin:20px 0 8px;font-size:11px;line-height:14px;font-weight:600;color:var(--text-2)}
+.ih:first-child{margin-top:8px}
+.ihint{margin-top:6px;font-size:11px;line-height:14px;color:var(--text-2);min-height:14px}
+.ihint .warnc{color:var(--warn)}
+.ilink{border:0;background:none;padding:3px 4px;margin:-3px -4px;font-size:11px;color:var(--accent-text);border-radius:var(--r-xs)}
+.ilink:hover{text-decoration:underline}
+.ilink[hidden]{display:none}
+#fpsHint{white-space:nowrap}
+.isub{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;margin-top:6px;font-size:11px;line-height:14px;color:var(--text-2)}
+.reset{border:0;background:none;padding:3px 4px;margin:-3px -4px;font-size:11px;font-weight:400;color:var(--accent-text);opacity:0;pointer-events:none;border-radius:var(--r-xs);transition:opacity var(--dur-2) var(--ease-out)}
+.reset.show{opacity:1;pointer-events:auto}
+.reset:hover{text-decoration:underline}
+.isep{height:1px;background:var(--line-subtle);margin:20px 0 0}
+.insp .grow{flex:1}
+
+/* Segment im Inspektor: dicht → abgerundetes Rechteck (Apple: Mini/Small/Medium bleiben eckig gerundet) */
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:28px;padding:2px;border-radius:var(--r-md);background:rgba(0,0,0,.22);box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 0 0 .5px rgba(255,255,255,.06)}
+.seg button{position:relative;z-index:1;border:0;background:none;border-radius:var(--r-sm);font-size:12px;color:var(--text-2);white-space:nowrap;padding:0 4px;transition:color var(--dur-2) var(--ease-out)}
+.seg button:hover{color:var(--text-1)}
+.seg button[aria-checked="true"]{color:var(--text-1);font-weight:500}
+.seg button .un{color:var(--warn);margin-left:2px}
+.seg .thumb{top:2px;height:24px;border-radius:var(--r-sm)}
+.seg.dis{opacity:.45}.seg.dis button{pointer-events:none}
+.seg.none .thumb{opacity:0}
+html.kb .thumb{transition-duration:100ms;transition-timing-function:var(--ease-out)}
+html.kb .thumb i{animation:none}
+
+.fine{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-4) var(--ease-sheet)}
+.fine.show{grid-template-rows:1fr}
+.fine>div{min-height:0;overflow:hidden}
+.fine .in{padding-top:12px;opacity:0;transition:opacity var(--dur-3) var(--ease-out) 60ms}
+.fine.show .in{opacity:1}
+.ticks{display:flex;justify-content:space-between;padding:0 10px;margin-top:2px}
+.ticks i{width:1px;height:4px;background:var(--text-3)}
+.fine-lab{display:flex;justify-content:space-between;font-size:11px;color:var(--text-2);margin-top:4px}
+.fine-lab b{color:var(--text-1);font-weight:600}
+.info-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:18px;color:var(--text-2)}
+.info-row span:last-child{color:var(--text-1);text-align:right}
+.corner{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--text-2);transition:opacity var(--dur-2) var(--ease-out)}
+.corner.dis>span{opacity:.45}
+.cseg{width:112px}
+.cseg button{display:grid;place-items:center}
+
+/* Regler (Glas-Knopf als Kapsel) */
+input[type=range]{-webkit-appearance:none;appearance:none;height:20px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:var(--r-full);background:linear-gradient(to right,var(--fillc,var(--accent-fill)) var(--p,50%),rgba(255,255,255,.18) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:14px;margin-top:-5px;border-radius:var(--r-full);background:#F5F6F7;box-shadow:0 0 0 .5px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.4);transition:transform var(--dur-1) var(--ease-out)}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]:focus-visible{box-shadow:none!important}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px rgba(20,21,24,.9),0 0 0 4px var(--accent-text)}
+.muted input[type=range]{--fillc:rgba(255,255,255,.4)}
+
+/* ===== Inhalts-Ebene: Vorschau + Leistung (kein Glas) ===== */
+.content{position:absolute;left:calc(var(--side) + 10px);right:calc(var(--insp) + 10px);top:68px;bottom:26px;display:flex;flex-direction:column;align-items:center;container-type:size}
+/* Vorschau = Held: so breit wie der Inhaltsbereich (je 16 px Luft zu den Glas-Paneelen), höchstens so hoch, dass darunter
+   Vorschauleiste + Leistung (312 px inkl. Graph 122) Platz haben. Alle Spalten darunter haben dieselbe Breite. */
+.content>*{--pw:min(calc(100cqw - 32px),calc((100cqh - 312px) * 16 / 9));width:var(--pw)}
+.pv{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#0B0C0E;flex:none;box-shadow:0 0 0 .5px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.10)}
+.pv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 900ms ease-in-out,transform 240ms var(--ease-enter),filter 250ms var(--ease-out)}
+.pv-img.on{opacity:1}
+.pv.frozen .pv-img{filter:brightness(.5) saturate(.6)}
+.pv.dark .pv-img{opacity:0!important;transition:opacity 250ms var(--ease-out)}
+.pv.enter .pv-img.on{transform:scale(.98)}
+.pv-state{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:28px;opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out)}
+.pv-state.show{opacity:1;pointer-events:auto}
+.ps-box{max-width:420px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ps-box h3{font-size:15px;line-height:20px;font-weight:600}
+.ps-box p{font-size:13px;line-height:18px;color:var(--text-2)}
+.ps-act{display:flex;gap:8px}
+.sbtn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:var(--r-full);background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:var(--text-1);transition:background-color var(--dur-1) var(--ease-out),transform var(--dur-1) var(--ease-out)}
+.sbtn:hover{background:rgba(255,255,255,.18)}
+.sbtn:active{transform:scale(.97)}
+.sbtn.prim{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.sbtn.prim:hover{background:var(--accent-fill-hover)}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--text-1);animation:pulse 1.2s ease-in-out infinite}
+.fs{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;width:440px}
+.fs-step{font-size:11px;color:var(--text-2);display:flex;align-items:center;gap:8px}
+.dots{display:flex;gap:4px}
+.dots i{width:6px;height:6px;border-radius:var(--r-full);background:rgba(255,255,255,.22);transition:width var(--ind-dur) var(--spring-smooth),background-color var(--dur-2) var(--ease-out)}
+.dots i.on{width:20px;background:var(--text-1)}.dots i.done{background:var(--text-2)}
+.fs h3{font-size:17px;line-height:22px;margin-top:4px}
+.fs p{color:var(--text-2);font-size:13px;line-height:18px}
+.fs-act{display:flex;gap:8px;align-items:center;margin-top:8px;width:100%}
+.fs-act .grow{flex:1}
+.linkbtn{border:0;background:none;color:var(--text-2);font-size:12px;padding:4px 6px;border-radius:var(--r-sm)}
+.linkbtn:hover{color:var(--text-1)}
+.fs-opt{display:flex;gap:8px;width:100%}
+.fs-opt button{flex:1;height:44px;border:0;border-radius:var(--r-md);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);text-align:left;padding:0 12px;display:flex;flex-direction:column;justify-content:center}
+.fs-opt button small{font-size:11px;color:var(--text-2)}
+.fs-opt button[aria-checked="true"]{background:var(--accent-subtle);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent-text) 60%,transparent)}
+.fs-found{display:flex;align-items:center;gap:8px}
+
+/* Vorschauleiste unter der Vorschau: Inhalts-Ebene, kein Glas */
+.caps{display:flex;height:36px;margin-top:12px;flex:none}
+.cap{display:flex;align-items:center;gap:4px;height:36px}
+.cap-l{flex:1;min-width:0;padding-right:12px}
+.cap-r{flex:none;padding-left:12px;box-shadow:inset 1px 0 0 var(--line-subtle)}
+.live{display:inline-flex;align-items:center;gap:6px;padding-left:2px;font-size:12px;color:var(--text-2);white-space:nowrap}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--accent-text)}
+.live.off i{background:var(--text-3)}
+.live .num{color:var(--text-1)}
+.res{margin-left:12px;font-size:12px;color:var(--text-2);white-space:nowrap}
+.res b{font-weight:600;color:var(--text-1)}
+.cbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:32px;padding:0 10px;border:0;border-radius:var(--r-full);background:none;color:var(--text-1);white-space:nowrap;transition:background-color var(--dur-1) var(--ease-out),transform var(--dur-1) var(--ease-out)}
+.cbtn.icon{padding:0;width:32px;color:var(--text-2)}
+.caps .cbtn{font-size:12px}
+.cbtn:hover{background:var(--hover);color:var(--text-1)}
+.cbtn:active{transform:scale(.97);background:var(--pressed)}
+.cbtn[disabled]{opacity:.45;pointer-events:none}
+.cbtn.held{background:var(--accent-subtle);color:var(--accent-text)}
+.cbtn[aria-pressed="true"]{color:var(--text-1)}
+.cap-r input[type=range]{width:96px;height:32px}
+.vol-v{width:36px;text-align:right;font-size:12px;color:var(--text-2);white-space:nowrap}
+.meter{position:relative;width:44px;height:4px;margin:0 6px 0 8px;border-radius:var(--r-full);background:rgba(255,255,255,.14);overflow:hidden;flex:none}
+.m-clip{position:absolute;inset:0;overflow:hidden;transform:translateX(-100%)}   /* Pegel nur per transform: Hülle nach links, Füllung gegenläufig → Verlauf bleibt stehen */
+.m-fill{position:absolute;inset:0;background:linear-gradient(to right,rgba(237,239,241,.75) 0 90%,var(--warn) 90% 98.3%,var(--error) 98.3%);transform:translateX(100%)}
+.m-peak{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--text-1)}
+.meter.muted .m-fill,.meter.muted .m-peak{opacity:.4}
+.meter.none .m-fill,.meter.none .m-peak{opacity:0}
+.cap-r.off>*:not(.cnote){opacity:.45;pointer-events:none}
+.cap-r.off #vol,.cap-r.off .vol-v{display:none}
+.cap-r.off .cnote{opacity:1}
+.cnote{font-size:11px;color:var(--text-2);margin-left:4px;white-space:nowrap}
+.cnote[hidden]{display:none}
+
+/* Hinweisleiste: deckend (Farbe trägt Zustand → keine Transparenz, HIG) */
+.hintwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-4) var(--ease-sheet);flex:none}
+.hintwrap.show{grid-template-rows:1fr}
+.hintwrap>div{min-height:0;overflow:hidden}
+.hint{display:flex;align-items:center;gap:12px;margin-top:12px;min-height:40px;padding:6px 6px 6px 12px;border-radius:var(--r-lg);background:#24262A;color:var(--text-1);opacity:0;transition:opacity var(--dur-3) var(--ease-out) 60ms;box-shadow:0 0 0 .5px rgba(0,0,0,.5)}
+.hintwrap.show .hint{opacity:1}
+.hint.warn{background:#3A331F}.hint.err{background:#3D2425}
+.hint .h-ic{display:grid;color:var(--text-2)}
+.hint.warn .h-ic{color:var(--warn)}.hint.err .h-ic{color:var(--error)}
+.hint .h-t{flex:1}
+.hint .sbtn[hidden]{display:none}
+
+.perf{margin-top:16px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.p-head{display:flex;align-items:center;gap:12px;height:20px}
+.p-status{flex:1;display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap;overflow:hidden}
+.p-status i{width:6px;height:6px;border-radius:50%;background:var(--accent-text);flex:none;transition:background-color var(--dur-2) var(--ease-out)}
+.p-status i.off{background:var(--text-3)}.p-status i.warn{background:var(--warn)}.p-status i.err{background:var(--error)}
+.p-status span{transition:opacity var(--dur-2) var(--ease-out),filter var(--dur-2) var(--ease-out)}
+.p-status span.swap{opacity:0;filter:blur(2px)}
+#stTxt{line-height:15px}   /* 13 px neben 12-px-Knopf „Details“: gleicht die gerundete Schriftmetrik aus → gleiche Grundlinie */
+.verdict{font-size:12px;color:var(--text-2);white-space:nowrap}
+.verdict.warn,.verdict.err{padding:2px 8px;border-radius:var(--r-full);font-weight:500}
+.verdict.warn{background:#3A331F;color:var(--warn)}.verdict.err{background:#3D2425;color:var(--error)}
+.tbtn{border:0;background:none;height:24px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;color:var(--text-2)}
+.tbtn:hover{background:var(--hover);color:var(--text-1)}
+.p-grid{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px}
+.met{padding:0 16px;min-width:0}
+.met:first-child{padding-left:0}
+.met+.met{box-shadow:inset 1px 0 0 var(--line-subtle)}
+.met .lab{font-size:11px;line-height:14px;color:var(--text-2);white-space:nowrap}
+/* Grundlinien gleich (≈ 22 px) bei 22/15/11 px: Zeilenhöhe je Größe statt baseline-Ausrichtung (überlaufende Walzen haben keine Grundlinie) */
+.met .val{display:flex;align-items:flex-start;gap:4px;height:28px;margin-top:4px;font-size:15px;line-height:33px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.met .val .u{font-size:11px;line-height:36px;font-weight:400;color:var(--text-2)}
+.met .val .pre{font-size:11px;line-height:36px;font-weight:400;color:var(--text-2)}
+.met .val.na{color:var(--text-3)}
+.met .sub{margin-top:4px;font-size:11px;line-height:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack{position:relative;height:4px;margin-top:6px;border-radius:var(--r-full);background:rgba(255,255,255,.12);overflow:hidden}
+.stack i{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(0);transform-origin:0 0;transition:transform var(--dur-4) var(--ease-out)}
+.stack .s-all{background:rgba(237,239,241,.38)}.stack .s-fg{background:var(--text-1)}
+.roll{display:inline-flex;height:28px;overflow:hidden}
+.roll .rd{display:inline-block;height:28px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.roll .rs{display:block;transition:transform var(--dur-4) var(--ease-out)}
+.roll .rs i{display:block;height:28px;font-style:normal}
+.met.big .val{font-size:22px;line-height:28px}
+.met.big .val .u{line-height:36px}
+.pswap{position:relative;flex:1 1 122px;min-height:72px;margin-top:16px}
+.pswap>div{position:absolute;inset:0;transition:opacity var(--dur-3) var(--ease-out)}
+.pswap .det{opacity:0;pointer-events:none}
+.pswap.details .det{opacity:1;pointer-events:auto}
+.pswap.details .graph{opacity:0;pointer-events:none}
+.graph{display:flex;flex-direction:column}
+.ft{flex:1;min-height:0;overflow:hidden}
+/* Takt-Streifen: Canvas 8 Schlitze (48 px) breiter als sichtbar, gleitet per Compositor-Animation in Monitor-Hz (kein rAF) */
+.ft canvas{width:calc(100% + 48px);height:100%;display:block;will-change:transform}
+.ft-cap{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;line-height:14px;color:var(--text-2)}
+.ft-cap .lg{display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 1px 12px;vertical-align:middle}.ft-cap .lg.w{background:var(--warn)}.ft-cap .lg.e{background:var(--error)}
+.det{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.det .dh{font-size:11px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:11px;line-height:14px}
+.tbl td{padding:2px 0;color:var(--text-2);white-space:nowrap}
+.tbl td.v{text-align:right;color:var(--text-1);font-variant-numeric:tabular-nums;padding-left:8px}
+.tbl tr.grey td{color:var(--text-3)}
+.bar1{position:relative;height:4px;border-radius:var(--r-full);background:rgba(255,255,255,.12);margin:4px 0;overflow:hidden}
+.bar1 i{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(0);transform-origin:0 0;background:var(--text-2);transition:transform var(--dur-4) var(--ease-out)}
+.way{display:flex;height:16px;margin:4px 0;gap:2px}
+.way span{display:grid;place-items:center;font-size:10px;color:var(--text-1);white-space:nowrap;overflow:hidden;background:rgba(255,255,255,.14);transition:flex-grow var(--dur-4) var(--ease-out)}
+.way span:first-child{border-radius:var(--r-xs) 0 0 var(--r-xs);background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 4px,rgba(255,255,255,.13) 4px 8px);color:var(--text-2)}
+.way span:last-child{border-radius:0 var(--r-xs) var(--r-xs) 0}
+.small{font-size:11px;line-height:15px;color:var(--text-2)}
+.small b{color:var(--text-1);font-weight:500}
+
+/* ===== Popover / Menü / Tooltip / Toast (Glas, stärker getönt) ===== */
+.layer{position:absolute;inset:0;pointer-events:none;z-index:50}
+.pop{position:absolute;pointer-events:auto;min-width:220px;padding:6px;border-radius:var(--r-lg);background:var(--glass-tint-strong);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:var(--shadow-pop),inset 0 1px 0 rgba(255,255,255,.10);opacity:0;transform:scale(.96);transition:opacity var(--dur-2) var(--ease-enter),transform var(--dur-2) var(--ease-enter)}
+@supports (corner-shape: squircle){.pop{corner-shape:squircle;border-radius:16px}}
+.pop.in{opacity:1;transform:none}
+.pop.out{opacity:0;transform:none;transition:opacity var(--dur-1) linear}
+.menu-h{padding:6px 12px 4px;font-size:11px;font-weight:600;color:var(--text-2)}
+.mi{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:4px 12px 4px 6px;border:0;border-radius:var(--r-sm);background:none;text-align:left}
+.mi:hover:not([disabled]),.mi:focus-visible{background:var(--accent-fill);color:var(--on-accent);box-shadow:none!important}
+.mi:hover .mi-s,.mi:focus-visible .mi-s{color:rgba(255,255,255,.82)}
+.mi[disabled]{opacity:.45}
+.mi-chk{width:14px;display:grid;place-items:center}
+.mi-chk svg{width:12px;height:12px}
+.mi-t{display:flex;flex-direction:column}
+.mi-s{font-size:11px;line-height:14px;color:var(--text-2)}
+.msep{height:1px;background:var(--line);margin:6px 4px}
+.pop-pad{padding:12px 12px 8px}
+.pop h4{font-size:13px;font-weight:600;margin-bottom:4px}
+.pop p{font-size:12px;line-height:16px;color:var(--text-2)}
+.cad{display:grid;grid-template-columns:56px 1fr;row-gap:4px;align-items:center}
+.cad .cl{font-size:10px;line-height:12px;color:var(--text-2)}
+.cad .ct{position:relative;height:8px}.cad .ct.out{height:12px}.cad .ct.tk{height:5px}
+.cad .bar{position:absolute;left:0;top:0;bottom:0;transition:transform var(--ind-dur) var(--spring-smooth),width var(--ind-dur) var(--spring-smooth),opacity var(--dur-3) var(--ease-out)}
+.cad .g{background:rgba(196,200,204,.45)}.cad .o.real{background:var(--real)}.cad .o.gen{background:var(--gen)}
+.cad .t{position:absolute;top:0;width:1px;height:5px;background:var(--text-3);opacity:.7}
+.cadx{margin-top:10px}
+.cad-line{font-size:12px;line-height:15px;margin:10px 0 4px}
+.cad-line.warnc{color:var(--warn)}
+.keys{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:12px;line-height:16px}
+.keys span:nth-child(odd){color:var(--text-2)}
+.keys span:nth-child(even){text-align:right}
+.pseg{margin:6px 0}
+.popsw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px}
+.popsw small{display:block;font-size:11px;color:var(--text-2)}
+.mbp{width:300px}
+.mbp .mb-head{display:flex;align-items:center;justify-content:space-between;padding:6px 8px}
+.mbp .mb-head b{font-weight:600}
+.mbp .mb-mess{padding:0 8px 8px;font-size:12px;color:var(--text-2)}
+.mbp .seg{margin:4px 8px}
+.mbp .mb-row{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font-size:12px;color:var(--text-2)}
+.mbp .vrow{display:flex;align-items:center;gap:8px;padding:6px 8px 0}
+.mbp .vrow input{flex:1}
+.tip{position:absolute;z-index:60;pointer-events:none;max-width:260px;padding:4px 8px;border-radius:var(--r-sm);background:#2C2E32;box-shadow:var(--shadow-pop);color:var(--text-1);font-size:11px;line-height:14px;opacity:0;transform:scale(.97);transform-origin:top center;transition:opacity 125ms var(--ease-out),transform 125ms var(--ease-out)}
+.tip.in{opacity:1;transform:none}
+.toasts{position:absolute;left:calc(var(--side) + 10px + (100% - var(--side) - var(--insp) - 20px) / 2);bottom:20px;width:380px;height:0;margin-left:-190px;z-index:40}
+.toast{position:absolute;left:0;bottom:0;width:380px;display:flex;align-items:center;gap:12px;min-height:40px;padding:8px 8px 8px 16px;border-radius:var(--r-lg);background:var(--glass-tint-strong);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:var(--shadow-pop),inset 0 1px 0 rgba(255,255,255,.10);font-size:12px;line-height:16px;opacity:0;transform:translateY(16px);transition:transform var(--dur-4) var(--ease-enter),opacity var(--dur-4) var(--ease-enter)}
+.toast .t-txt{flex:1}
+.toast .t-act{border:0;background:none;color:var(--accent-text);font-weight:600;font-size:12px;padding:4px 8px;border-radius:var(--r-sm)}
+.toast .t-act:hover{background:var(--accent-subtle)}
+.toast.gone{opacity:0!important;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+
+/* ===== Demo-Leiste und Notizen ===== */
+.demo{position:absolute;left:40px;top:876px;width:1360px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--desk-text)}
+.demo .dl{margin-right:4px;font-size:11px;opacity:.8}
+.demo button{height:24px;padding:0 10px;border:0;border-radius:var(--r-sm);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:var(--desk-text);font-size:12px}
+.demo button:hover{background:rgba(255,255,255,.13)}
+.demo button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--desk-text)}
+.notes{position:absolute;left:40px;top:914px;width:1360px;display:grid;grid-template-columns:220px 1fr;gap:2px 20px;font-size:12px;line-height:16px;color:var(--desk-text)}
+.notes b{font-weight:600}.notes .k{opacity:.7}
+
+/* ===== App-Modus (html.fg60-app, von bridge.js gesetzt): Fenster = Viewport, keine Bühne/Attrappen ===== */
+html.fg60-app,html.fg60-app body{height:100%;overflow:hidden}
+html.fg60-app body{min-height:0}
+html.fg60-app .stage{width:100vw;height:100vh;margin:0}
+html.fg60-app .menubar,html.fg60-app .demo,html.fg60-app .notes,html.fg60-app .app-hide{display:none!important}
+html.fg60-app .window{left:0;top:0;width:100vw;height:100vh;border-radius:0!important;box-shadow:none;
+  --side:clamp(236px,18.5vw,252px);--insp:clamp(260px,20.3vw,276px);--segw:clamp(128px,10vw,136px)}
+html.fg60-app .pv-img,html.fg60-app .wbg img{display:none}
+/* Nativer Glow (Glow.swift) liegt hinter der Seite: Seite durchsichtig, nur die Abdunklung (Glow-Regler) bleibt */
+html.fg60-nglow,html.fg60-nglow body,html.fg60-nglow .window{background:transparent!important}
+html.fg60-nglow .wbg{display:none}
+/* Zustandsfläche liegt über dem Live-Canvas der Brücke (z-index 1) */
+.pv-state{z-index:2}
+html.fg60-app .pv-state.show{background:#0B0C0E}
+html.fg60-app .pv-state.show.frozen{background:rgba(11,12,14,.6)}
+/* Tönung aus der Live-Vorschau: zwei ruhende Ebenen (64×36, Unschärfe/Farbe schon in JS eingerechnet, kein CSS-Filter),
+   neue Ebene blendet über der alten ein */
+.wbg .tintbox{position:absolute;inset:0;isolation:isolate;opacity:0;transition:opacity var(--dur-4) var(--ease-out)}
+.wbg .tintbox.on{opacity:1}
+.wbg.dim .tintbox.on{opacity:.45}
+.wbg.off .tintbox{opacity:0}
+.tintbox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 800ms ease-in-out}
+html.fg60-quiet .tintbox canvas{transition:opacity 800ms ease-in-out!important} /* Glow blendet auch beim Spielen (ruhig) weich über */
+.tintbox canvas.in{opacity:1}
+/* Render-Budget in der App: das Spielbild teilt sich die GPU mit diesem Fenster (gemessen: pünktlich 88–90 % statt 98,7 %).
+   Glas ohne Rück-Unschärfe: dahinter liegt nur die schon unscharfe Tönung unter 70 % Abdunklung – gleiches Bild, keine Neuberechnung je Frame.
+   Menüs und Meldungen behalten ihr Glas (liegen über der Vorschau, nur kurz offen). */
+html.fg60-app .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.fg60-app .pr-lab.swap,html.fg60-app .p-status span.swap{filter:none}
+html.fg60-app .way span{transition:none}   /* flex-grow = Layout; Werte kommen ≤ 4×/s */
+/* ruhig (Ausgabe läuft, 4 s keine Eingabe): keine Übergänge, Zahlen springen statt zu rollen */
+html.fg60-quiet *,html.fg60-quiet *::before,html.fg60-quiet *::after{transition:none!important}
+/* schmale Inhaltsspalte (≈1100 px Fenster): Regler und Pegel etwas kürzer, damit die Vorschauleiste in eine Zeile passt */
+@container (max-width:640px){.cap-r input[type=range]{width:72px}.meter{width:32px;margin:0 4px}.res{margin-left:8px}
+  .det{grid-template-columns:1fr 1fr}.det>div:nth-child(2){display:none}}   /* Details: GPU je Stufe + Takt und Zähler; Arbeit/Weg stecken schon in den Kennzahlen */
+/* App, schmal: Laufzeit braucht den Platz; „30 → 60 fps“ steht direkt darunter im Status */
+@container (max-width:640px){html.fg60-app .res{display:none}}
+#aOutShort{max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+html.boot *,html.boot *::before,html.boot *::after{transition:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important;transition-duration:120ms!important}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="menubar" data-audit-group>
+    <div class="mb-l"><b>VIctor</b><span>File</span><span>View</span><span>Controls</span><span>Window</span><span>Help</span></div>
+    <div class="mb-r">
+      <button class="mb-extra" id="mbExtra" aria-label="VIctor in the menu bar" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 16 16" id="mbIcon"></svg><i></i></button>
+      <span class="num">Tue Dec 8 9:45 PM</span>
+    </div>
+  </div>
+
+  <div class="window" id="win" role="application" aria-label="VIctor controls">
+    <!-- Hintergrund: unscharfe Kopie des Spielbilds, wechselt mit der Vorschau -->
+    <div class="wbg" id="wbg" aria-hidden="true">
+      <img class="on" src="../preview.jpg" alt=""><img src="../preview2.jpg" alt=""><img src="../preview3.jpg" alt="">
+    </div>
+    <div class="wscrim" aria-hidden="true"></div>
+
+    <!-- INHALT: Vorschau + Leistung (Inhalts-Ebene, kein Glas) -->
+    <div class="content">
+      <div class="pv" id="pv">
+        <img class="pv-img on" src="../preview.jpg" alt="Preview">
+        <img class="pv-img" src="../preview2.jpg" alt="">
+        <img class="pv-img" src="../preview3.jpg" alt="">
+        <div class="pv-state" id="pvState" aria-live="polite"></div>
+      </div>
+
+      <div class="caps">
+        <div class="cap cap-l">
+          <span class="live" id="live"><i></i><span id="liveLab">Live</span><span class="num" id="liveT">00:42:10</span></span>
+          <span class="res num" id="pvRes"><b>30 → 60</b> fps</span>
+          <span style="flex:1"></span>
+          <button class="cbtn" id="btnOrig" data-tip="Hold to see the original · V · lock with ⇧V"><svg class="i" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>Original</button>
+          <button class="cbtn icon" id="btnShot" data-tip="Screenshot · ⇧S" aria-label="Screenshot"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="9" rx="2"/><circle cx="8" cy="9" r="2.5"/><path d="M5.5 4.5l1-2h3l1 2"/></svg></button>
+        </div>
+        <div class="cap cap-r" id="capTon">
+          <button class="cbtn icon" id="btnMute" aria-label="Mute" aria-pressed="false" data-tip="Mute · 0"></button>
+          <input type="range" id="vol" min="0" max="100" step="1" value="70" aria-label="Volume">
+          <span class="vol-v num" id="volV">70 %</span>
+          <div class="meter" id="meter" aria-hidden="true" data-tip="Input level from the card, before volume"><div class="m-clip" id="mClip"><div class="m-fill" id="mFill"></div></div><i class="m-peak" id="mPeak"></i></div>
+          <span class="cnote" id="tonNote" hidden></span>
+          <span style="flex:1"></span>
+          <button class="cbtn" id="btnTon" aria-haspopup="dialog" aria-expanded="false" data-tip="Output, input, audio sync"><span id="aOutShort">System</span><svg class="i" viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M4 6l4 4 4-4"/></svg></button>
+        </div>
+      </div>
+
+      <div class="hintwrap" id="hintWrap"><div><div class="hint" id="hint" role="alert"><span class="h-ic" id="hintIc"></span><span class="h-t" id="hintT"></span><button class="sbtn" id="hintBtn"></button></div></div></div>
+
+      <section class="perf" aria-label="Performance">
+        <div class="p-head">
+          <div class="p-status" role="status" aria-live="polite"><i id="stDot"></i><span id="stTxt">Running</span></div>
+          <span class="verdict" id="verdict">steady</span>
+          <button class="tbtn" id="btnDetails" aria-expanded="false">Details</button>
+        </div>
+        <div class="p-grid">
+          <div class="met big" data-tip="Frames per second in from the game and out to your display.">
+            <div class="lab">Game → Output</div>
+            <div class="val"><span class="roll" id="vGame"></span><span class="u">→</span><span class="roll" id="vOut"></span><span class="u">fps</span></div>
+            <div class="sub num" id="vHz">180 Hz · even pacing</div>
+          </div>
+          <div class="met" data-tip="Share of frames that landed right on their refresh.">
+            <div class="lab">On time</div>
+            <div class="val" id="vPunktBox"><span class="roll" id="vPunkt"></span><span class="u">%</span></div>
+            <div class="sub" id="mPunkt">running smooth</div>
+          </div>
+          <div class="met" data-tip="Added delay vs. the original, measured inside the Mac. Card and display add their own.">
+            <div class="lab">Latency</div>
+            <div class="val" id="vVerzBox"><span class="pre" id="vVerzCa">≈</span><span class="roll" id="vVerz"></span><span class="u">ms</span></div>
+            <div class="sub" id="mVerz">vs. original</div>
+          </div>
+          <div class="met" data-tip="VIctor: just our own work. Total: everything the GPU is doing right now.">
+            <div class="lab">GPU VIctor / total</div>
+            <div class="val"><span class="roll" id="vGpuFg"></span><span class="u">/</span><span class="roll" id="vGpuAll"></span><span class="u">%</span></div>
+            <div class="stack" aria-hidden="true"><i class="s-all" id="sAll"></i><i class="s-fg" id="sFg"></i></div>
+            <div class="sub" id="mGpu"></div>
+          </div>
+        </div>
+        <div class="pswap" id="pswap">
+          <div class="graph">
+            <div class="ft"><canvas id="ftCv" aria-label="Frame times over the last few seconds"></canvas></div>
+            <div class="ft-cap"><span><span id="ftSpan">Cadence · last 30 s</span><i class="lg w"></i>tight<i class="lg e"></i>hitch</span><span class="num" id="ftCap">late 0.4 %</span></div>
+          </div>
+          <div class="det" id="det" aria-hidden="true">
+            <div>
+              <div class="dh">GPU per stage</div>
+              <table class="tbl">
+                <tr><td>Capture · per game frame</td><td class="v" id="dErf">0.30 ms</td></tr>
+                <tr><td>Motion · per game frame</td><td class="v" id="dBew">4.40 ms</td></tr>
+                <tr class="grey app-hide"><td>Apple model (not in VIctor %)</td><td class="v" id="dApple">11.4 ms</td></tr>
+                <tr><td>Generation · per output frame</td><td class="v" id="dZw">0.95 ms</td></tr>
+                <tr><td>Display · per output frame</td><td class="v" id="dAnz">0.10 ms</td></tr>
+              </table>
+            </div>
+            <div>
+              <div class="dh">Work per game frame</div>
+              <div class="bar1"><i id="dArbBar"></i></div>
+              <div class="small num" id="dArb"></div>
+              <div class="dh" style="margin-top:12px">Latency breakdown · excl. display</div>
+              <div class="way" id="dWay"><span style="flex-grow:40">Card ≈ 40</span><span>Flow</span><span>Wait</span><span>Display</span></div>
+              <div class="small num" id="dWaySum"></div>
+            </div>
+            <div>
+              <div class="dh">Cadence and counters</div>
+              <div class="small num" id="dMoment"></div>
+              <div class="small num" id="dTakt"></div>
+              <div class="small num" id="dBereit"></div>
+              <div class="small num" id="dLate"></div>
+              <div class="small num" id="dIn"></div>
+              <div class="small num">Card frames dropped <b id="dLost">0</b></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SEITENLEISTE (Glas): Quelle, Ausgabe, Aufnahme -->
+    <nav class="glass side" aria-label="Source and output">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="sh">Source</div>
+      <div class="well" role="radiogroup" aria-label="Source" id="srcList">
+        <button class="srow" role="radio" data-src="elgato"><span class="si" data-ic="card"></span><span class="st"><span class="sn">Elgato 4K X</span><span class="ss num">2560×1440 · 60 Hz · SDR</span></span><span class="sig" id="sigElgato"></span></button>
+        <button class="srow" role="radio" data-src="remote"><span class="si" data-ic="win"></span><span class="st"><span class="sn">PS Remote Play</span><span class="ss">Window, no audio</span></span><span class="sig" id="sigRemote"></span></button>
+        <button class="srow" role="radio" data-src="hd60" disabled><span class="si" data-ic="card"></span><span class="st"><span class="sn">Elgato HD60 X</span><span class="ss">not connected</span></span></button>
+      </div>
+      <div class="sline num" id="srcGame">Game at 30 fps</div>
+      <button class="plain" id="btnScan">Search again</button>
+
+      <div class="sh">Output</div>
+      <div class="well" role="radiogroup" aria-label="Display" id="monList">
+        <button class="srow" role="radio" data-mon="mi"><span class="si" data-ic="mon"></span><span class="st"><span class="sn">Mi Monitor</span><span class="ss num" id="miSub">180 Hz · max refresh</span></span></button>
+        <button class="srow" role="radio" data-mon="mbp"><span class="si" data-ic="laptop"></span><span class="st"><span class="sn">MacBook Pro Display</span><span class="ss num">120 Hz · this window</span></span></button>
+      </div>
+      <div class="swrow" id="rowVoll"><span>Fullscreen <kbd>F</kbd></span><button class="sw" role="switch" id="swVoll" aria-checked="true" aria-label="Fullscreen"><i></i></button></div>
+      <div class="sline" id="direkt">Direct to display — nothing in between</div>
+
+      <div class="sh">Recording <kbd>R</kbd></div>
+      <button class="srow solo" id="btnDir" aria-haspopup="menu" aria-expanded="false"><span class="si" data-ic="folder"></span><span class="st"><span class="sn" id="dirName">Recordings/fg60</span><span class="ss num" id="recInfo">1.84 TB free · room for about 3 h</span></span></button>
+      <div class="sline num" id="recState">Lossless, about 10 GB a minute</div>
+      <button class="srow solo" id="btnMark" hidden data-tip="Bookmarks the last 10 s for later review · B"><span class="si" id="markIc"></span><span class="st"><span class="sn" id="markLab">Flag a glitch</span><span class="ss num" id="markSub">last 10 s</span></span><kbd>B</kbd></button>
+      <div class="grow"></div>
+      <div class="isep" style="margin-top:12px"></div>
+      <button class="srow" id="btnThemeSel" aria-haspopup="menu" aria-expanded="false"><span class="si" data-ic="theme"></span><span class="st"><span class="sn">Appearance</span><span class="ss" id="themeName">Liquid Glass</span></span></button>
+      <div class="sfoot" id="standFoot">Build S21-tor</div>
+    </nav>
+
+    <!-- WERKZEUGLEISTE (Glas-Gruppen) -->
+    <div class="tbar">
+      <div class="title">VIctor</div>
+      <div class="glass tseg-wrap">
+        <div class="tseg" id="tseg" role="radiogroup" aria-label="Preset">
+          <button role="radio" data-v="fluessig" data-tip="Smoothest motion, even when the game stutters. · 1">Smooth</button>
+          <button role="radio" data-v="ausgewogen" data-tip="Clean picture, light on the GPU. · 2">Balanced</button>
+          <button role="radio" data-v="schnell" data-tip="Quickest response; edges a touch restless. · 3">Responsive</button>
+          <button role="radio" data-v="eigene" class="eig" data-tip="Your own mix of settings.">Custom</button>
+          <span class="thumb"><i></i></span>
+        </div>
+      </div>
+      <div class="tright">
+        <button class="glass gbtn icon" style="position:relative" id="btnKeys" data-tip="Keyboard shortcuts · ?" aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 6.8h.01M6.5 6.8h.01M9 6.8h.01M11.5 6.8h.01M5 9.3h6"/></svg></button>
+        <button class="glass gbtn" style="position:relative" id="btnRec"><i class="recdot"></i><span id="recLab" class="num">Record</span></button>
+        <button class="glass gbtn prim" style="position:relative" id="btnStart" data-tip="Space"><svg class="pi" viewBox="0 0 12 12" id="startIc"></svg><span class="pr-lab" id="startLab">Stop</span></button>
+      </div>
+    </div>
+
+    <!-- INSPEKTOR (Glas): Verarbeitung -->
+    <aside class="glass insp" aria-label="Picture settings">
+      <div class="ih">Frame generation<button class="reset" data-reset="mode">Reset</button></div>
+      <div data-audit-group class="seg" id="segMode" role="radiogroup" aria-label="Frame generation">
+        <button role="radio" data-v="fg60" data-tip="Our own engine. 60–120 fps with barely any delay.">VIctor</button>
+        <button role="radio" data-v="apple" data-tip="Built into macOS. Locked at 60 fps, about 30 ms behind.">Apple</button>
+        <button role="radio" data-v="aus" data-tip="Untouched — exactly what the game renders. Handy for comparing.">Off</button>
+        <span class="thumb"><i></i></span>
+      </div>
+      <div class="ihint" id="modeHint"></div>
+
+      <div class="ih">Frame rate<button class="reset" data-reset="fps">Reset</button></div>
+      <div data-audit-group class="seg" id="segFps" role="radiogroup" aria-label="Frame rate"></div>
+      <div class="isub"><span id="fpsHint" class="num">In sync with 180 Hz</span></div>
+
+      <div class="ih">Response ↔ Calm<button class="reset" data-reset="lag">Reset</button></div>
+      <div data-audit-group class="seg" id="segLag" role="radiogroup" aria-label="Response or calm">
+        <button role="radio" data-v="58" data-tip="Quick: about 8 ms sooner; edges get restless in fast turns.">Quick</button>
+        <button role="radio" data-v="66" data-tip="Normal: every generated frame sits between two real ones.">Normal</button>
+        <button role="radio" data-v="83" data-tip="Calm: stays clean even when the game stutters, about 17 ms later.">Calm</button>
+        <span class="thumb"><i></i></span>
+      </div>
+      <div class="ihint" id="lagHint"></div>
+      <div class="fine" id="fineLag"><div><div class="in">
+        <input type="range" id="lagFine" min="0" max="9" step="1" value="8" aria-label="Fine-tune response" style="width:100%">
+        <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="fine-lab num"><span>Fine-tune</span><span>Showing the moment <b id="fineV">71 ms</b> ago</span></div>
+      </div></div></div>
+
+      <div class="isep"></div>
+      <div class="ih">Picture<button class="reset" data-reset="bild">Reset</button></div>
+      <div class="swrow"><span class="swl">Protect game HUD<small>Map, crosshair and subtitles stay steady</small></span><button class="sw" role="switch" id="swProt" aria-checked="true" aria-label="Protect game HUD"><i></i></button></div>
+      <div class="swrow sub app-hide" id="rowHud" style="margin-top:6px"><span class="swl">Detect game HUD<small>Compass, weapon wheel, calls.</small></span><button class="sw" role="switch" id="swHud" aria-checked="true" aria-label="Detect game HUD"><i></i></button></div>
+
+      <div class="ih">Performance overlay <kbd>H</kbd></div>
+      <div data-audit-group class="seg" id="segOv" role="radiogroup" aria-label="Performance overlay">
+        <button role="radio" data-v="aus">Off</button><button role="radio" data-v="kompakt">Compact</button><button role="radio" data-v="ausfuehrlich">Detailed</button>
+        <span class="thumb"><i></i></span>
+      </div>
+      <div class="corner dis app-hide" id="cornerRow"><span>Corner · never recorded</span>
+        <div data-audit-group class="seg cseg" id="corner" role="radiogroup" aria-label="Overlay corner"><button role="radio" data-v="ol" aria-label="top left" data-tip="top left"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><rect x="3.5" y="5" width="4" height="2.5" fill="currentColor" stroke="none"/></svg></button><button role="radio" data-v="or" aria-label="top right" data-tip="top right"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><rect x="8.5" y="5" width="4" height="2.5" fill="currentColor" stroke="none"/></svg></button><button role="radio" data-v="ul" aria-label="bottom left" data-tip="bottom left"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><rect x="3.5" y="8.5" width="4" height="2.5" fill="currentColor" stroke="none"/></svg></button><button role="radio" data-v="ur" aria-label="bottom right" data-tip="bottom right"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><rect x="8.5" y="8.5" width="4" height="2.5" fill="currentColor" stroke="none"/></svg></button><span class="thumb"><i></i></span></div></div>
+
+      <div class="grow"></div>
+      <div class="isep" style="margin-top:12px"></div>
+      <div class="swrow" style="margin-top:8px"><span>Advanced</span><button class="sw" role="switch" id="swErw" aria-checked="false" aria-label="Advanced"><i></i></button></div>
+      <div class="fine" id="erwBox"><div><div class="in">
+        <div class="swrow" style="display:none"><span class="swl">Show all frame rates<small>including uneven ones</small></span><button class="sw" role="switch" id="swAll" aria-checked="false" aria-label="Show all frame rates"><i></i></button></div>
+        <div style="margin-top:8px"><!-- Debug: Glow-Stärke = wie viel Spielbild-Tönung durch die Abdunklung scheint (Standard 30 % = Abdunklung 70 %) -->
+          <input type="range" id="glowDbg" min="0" max="100" step="1" value="30" aria-label="Glow strength" style="width:100%">
+          <div class="fine-lab num"><span>Ambient glow</span><span><b id="glowV">30 %</b></span></div>
+        </div>
+        <div style="margin-top:8px">
+          <div class="info-row"><span>Watch for</span><span id="standNote">Weapon wheel, compass, crosshair</span></div>
+          <div class="info-row app-hide"><span>Test switches</span><span>none</span></div>
+        </div>
+      </div></div></div>
+    </aside>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+  </div>
+
+  <div class="demo" aria-label="Demo states">
+    <span class="dl">Demo</span>
+    <button id="dHdmi">Unplug HDMI</button>
+    <button id="dUsb">Disconnect USB</button>
+    <button id="dLoad">Background load</button>
+    <button id="dMenu" aria-pressed="false">Game menu</button>
+    <button id="dMon">Unplug display</button>
+    <button id="dFirst">First launch</button>
+  </div>
+  <div class="notes">
+    <b>v10 · Liquid Glass (macOS 26)</b><span><span class="k">Idea:</span> Two layers, the way Apple does it. Preview and numbers sit on a blurred copy of the game; the controls float around them as glass, never over the picture or the numbers.</span>
+    <span></span><span><span class="k">Restraint:</span> Glass only in the window frame (sidebar, toolbar, inspector) and in menus, no drop shadows, tinted behind text (≥ 6 : 1); warnings stay opaque.</span>
+    <span></span><span><span class="k">Strengths:</span> The window feels connected to the game (the tint follows the crossfade) · clear hierarchy: picture → numbers → controls · presets as a capsule up top.</span>
+    <span></span><span><span class="k">Weaknesses:</span> Dark only · the blur costs a little GPU in the control window · with a bright game picture the tint is faint, because it gets dimmed more.</span>
+  </div>
+
+  <div class="layer" id="layer"></div>
+</div>
+
+<script>
+'use strict';
+/* ===================================================================
+   KERN: Zustand + Simulationsmodell nach ui/KONZEPT.md §8
+   =================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const NN = ' ';
+const f1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const f2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const pad2 = n => String(n).padStart(2, '0');
+const fmtTime = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? pad2(h) + ':' : '') + pad2(m) + ':' + pad2(s % 60); };
+
+const ICON = {
+  check: '<svg class="i" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  card: '<svg class="i" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5"/><path d="M5 12v1.5M11 12v1.5M5 7h3"/></svg>',
+  win: '<svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/></svg>',
+  spk: '<svg class="i" viewBox="0 0 16 16"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z"/><path d="M11 5.8a3 3 0 0 1 0 4.4"/><path d="M12.8 4a5.5 5.5 0 0 1 0 8"/></svg>',
+  mute: '<svg class="i" viewBox="0 0 16 16"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z"/><path d="M11 6.2l3.5 3.6M14.5 6.2 11 9.8"/></svg>',
+  warn: '<svg class="i" viewBox="0 0 16 16"><path d="M8 2.2 14.5 13.5h-13z"/><path d="M8 6.5v3M8 11.6h.01"/></svg>',
+  err: '<svg class="i" viewBox="0 0 16 16"><path d="M5.5 1.8h5l3.7 3.7v5l-3.7 3.7h-5l-3.7-3.7v-5z"/><path d="M8 5v3.5M8 11h.01"/></svg>',
+  info: '<svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4M8 4.9h.01"/></svg>',
+  sun: '<path d="M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/>',
+  moon: '<path d="M13 9.6A5.5 5.5 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6z"/>',
+  play: '<path d="M3 1.8v8.4c0 .5.5.8.9.5l6.4-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5z"/>',
+  stop: '<rect x="2" y="2" width="8" height="8" rx="1.5"/>',
+};
+
+const PRESETS = {
+  fluessig:   { name: 'Smooth', key: '1', lag: 83, rate: 'hi', hint: 'Smoothest motion, even when the game stutters.' },
+  ausgewogen: { name: 'Balanced', key: '2', lag: 66, rate: 'lo', hint: 'Clean picture, light on the GPU.' },
+  schnell:    { name: 'Responsive', key: '3', lag: 58, rate: 'hi', hint: 'Quickest response; edges a touch restless.' },
+};
+const LAG_NAME = { 58: 'Quick', 66: 'Normal', 83: 'Calm' };
+const LAG_HINT = {
+  58: 'About 8 ms sooner; edges get restless in turns.',
+  66: 'Every generated frame sits between two real ones.',
+  83: 'Clean even when the game stutters, about 17 ms later.',
+};
+const LAG_STEPS = [8, 17, 25, 33, 40, 50, 58, 62, 66, 83];
+const VORAUS = { 83: 0.5, 66: 3, 62: 9, 58: 18, 50: 35, 40: 50, 33: 60, 25: 75, 17: 85, 8: 95 };
+const MODE_HINT = {
+  fg60: 'Our own engine. 60–120 fps with barely any delay.',
+  apple: 'Built into macOS. Locked at 60 fps, about 30 ms behind.',
+  aus: 'The untouched picture at 30 fps. Handy for comparing.',
+};
+const MONITORS = { mi: { name: 'Mi Monitor', hz: 180 }, mbp: { name: 'MacBook Pro Display', hz: 120 } };
+const SOURCES = {
+  elgato: { name: 'Elgato 4K X', sub: '2560×1440 · 60 Hz · SDR', kind: 'card', audio: true },
+  remote: { name: 'PS Remote Play', sub: 'Window · no audio', kind: 'win', audio: false },
+  hd60:   { name: 'Elgato HD60 X', sub: 'not connected', kind: 'card', audio: true, off: true },
+};
+const AUDIO_OUT = { system: 'System default', mi: 'Mi Monitor (HDMI)', airpods: 'AirPods Pro' };
+const AUDIO_IN = { karte: 'Card audio', kein: 'No audio' };
+
+const S = {
+  running: true, src: 'elgato', link: 'signal', attempt: 0, lastSrc: 'elgato',
+  mode: 'fg60', fps: 60, lag: 66, protect: true, hud: true,
+  preset: 'ausgewogen', base: 'ausgewogen', custom: null,
+  allRates: false, monitor: 'mi', monitorGone: false, vollbild: true,
+  overlay: 'aus', corner: 'ol',
+  volume: 70, muted: false, volBeforeMute: 70, audioOut: 'system', audioIn: 'karte', avsync: true, micDenied: false,
+  rec: null, freeGB: 1840,
+  load: 0, menu: false, orig: false, origLock: false, origMeasured: false,
+  erweitert: false, details: false, first: 0, firstPick: { mon: 'mi', preset: 'ausgewogen' },
+  sessionStart: performance.now() - (42 * 60 + 10) * 1000,
+};
+
+/* App-Modus (fg60App.isApp, auch ?mock): jeder Wert kommt aus dem App-Zustand AS, eigene Simulation aus. */
+const APP = !!(window.fg60App && fg60App.isApp);
+let AS = null;
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const srcName = () => (SOURCES[S.src] || {}).name || 'Source';
+const srcAudio = () => !!(SOURCES[S.src] || {}).audio;
+const srcCard = () => /^(karte|card)$/.test((SOURCES[S.src] || {}).kind); // Eingangsregel §8 gilt nur für die Karte
+const monName = id => (MONITORS[id ?? monEff()] || {}).name || 'Display';
+const hzOf = () => APP ? ((AS && AS.display && AS.display.hz) || 60) : S.monitorGone ? 120 : MONITORS[S.monitor].hz;
+const monEff = () => APP ? S.monitor : S.monitorGone ? 'mbp' : S.monitor;
+const vollbildEff = () => S.vollbild && !S.monitorGone;
+function evenRates(hz) { const r = []; for (let n = 1; hz / n >= 60; n++) if (Number.isInteger(hz / n)) r.push(hz / n); return r.sort((a, b) => a - b); }
+function unevenRates(hz) { return [90, 100, 120].filter(f => f < hz && !Number.isInteger(hz / f)); }
+function rateList() {
+  if (APP && AS) {
+    const l = [...((S.allRates ? AS.fpsAll : AS.fpsChoices) || AS.fpsChoices || [60])];
+    if (S.mode === 'fg60' && !l.includes(S.fps)) l.push(S.fps);
+    return l.sort((a, b) => a - b);
+  }
+  const h = hzOf(), e = evenRates(h); return S.allRates ? [...e, ...unevenRates(h)].sort((a, b) => a - b) : e;
+}
+function presetFps(p, h) { const e = evenRates(h); return PRESETS[p].rate === 'lo' ? e[0] : Math.max(...e.filter(f => f <= 120)); }
+function presetValues(p) {
+  if (APP) return { mode: 'fg60', fps: p === 'ausgewogen' ? 60 : 90, lag: PRESETS[p].lag, protect: S.protect, hud: S.hud }; // wie fg60App.presetOf
+  return { mode: 'fg60', fps: presetFps(p, hzOf()), lag: PRESETS[p].lag, protect: true, hud: true };
+}
+const current = () => ({ mode: S.mode, fps: S.fps, lag: S.lag, protect: S.protect, hud: S.hud });
+const sameVals = (a, b) => a.mode === b.mode && a.fps === b.fps && a.lag === b.lag && a.protect === b.protect && a.hud === b.hud;
+function nearest(list, f) { return [...list].sort((a, b) => Math.abs(a - f) - Math.abs(b - f) || a - b)[0]; }
+function detectPreset() { for (const p in PRESETS) if (sameVals(current(), presetValues(p))) return p; return 'eigene'; }
+function settle() { const p = APP ? fg60App.presetOf({ mode: S.mode, fps: S.fps, lag: S.lag }) : detectPreset(); if (p === 'eigene') S.custom = current(); else S.base = p; S.preset = p; }
+const lagName = l => LAG_NAME[l] || (l < 58 ? 'Quick' : l < 66 ? 'Quick' : 'Normal');
+const isLive = () => S.running && S.link === 'signal' && !S.first;
+
+function model() {
+  const game = APP ? Math.round((AS && AS.m && AS.m.game) || 30) : S.menu ? 60 : 30;
+  const mode = (S.orig || S.origLock) ? 'aus' : S.mode;
+  const h = hzOf(), vb = APP ? !!(AS && AS.display && AS.display.direct) : vollbildEff();
+  const out = mode === 'fg60' ? S.fps : mode === 'apple' ? 60 : game;
+  const anz = S.overlay === 'aus' ? 0.10 : 0.16;
+  const fremd = S.load > 0;
+  const gpuFg = mode === 'fg60' ? (game * (0.30 + 4.40) + out * (0.95 + anz)) / 10
+              : mode === 'apple' ? (game * 0.30 + out * (0.30 + anz)) / 10
+              : (game * (0.30 + 0.30 + anz)) / 10;
+  const gpuAll = gpuFg + 8 + (mode === 'apple' ? 22 : 0) + (fremd ? 30 : 0);
+  const bonus = { 60: 0, 90: 2, 100: 2, 120: 3, 180: 4 }[out] ?? 0;
+  const plus = mode === 'aus' ? 0 : mode === 'apple' ? 46 : S.lag < 20 ? 2 : Math.max(2, Math.max(6, S.lag - 48) - bonus);
+  const neu = 30 + plus + (vb ? 0 : 4);
+  const moment = mode === 'fg60' ? S.lag + 5 : mode === 'apple' ? 100 : 30;
+  const bereit = mode === 'fg60' ? 13.3 : mode === 'apple' ? 19 : null;
+  const voraus = mode === 'fg60' ? (VORAUS[S.lag] ?? 0) : 0;
+  const even = Number.isInteger(h / out);
+  const punkt = mode === 'aus' ? null : ({ 60: 99.6, 90: 98.8, 100: 98.0, 120: 98.5, 180: 98.4 }[out] ?? 98.5) - (vb ? 0 : 5) - (fremd ? 6 : 0);
+  const wegBew = mode === 'fg60' ? 13.3 : mode === 'apple' ? 19 : 0;
+  const wegWart = mode === 'fg60' ? Math.max(0, S.lag - 61) : mode === 'apple' ? 27 : 0;
+  const arbeit = mode === 'fg60' ? 0.30 + 4.40 + (out / game) * (0.95 + anz) : null;
+  return { game, mode, h, vb, out, anz, gpuFg, gpuAll, plus, neu, moment, bereit, voraus, even, punkt,
+           wegBew, wegWart, wegAnz: neu - wegBew - wegWart, arbeit, reserve: arbeit == null ? null : 33.3 - arbeit };
+}
+
+/* ---------- Live-Werte: Basis + Drift + Rauschen, Spitze alle 25–40 s ---------- */
+const L = { punkt: null, plus: null, gpuFg: null, gpuAll: null, bew: 4.4, zw: 0.95, apple: 11.4, bereit: 13.3, eingang: 60, late: 0.4 };
+const J = {};
+function walk(key, span) { const j = J[key] || (J[key] = { d: 0 }); j.d = clamp(j.d + (Math.random() * 2 - 1) * 0.1 * span, -span, span); return j.d + (Math.random() * 2 - 1) * 0.12 * span; }
+let spikeUntil = 0, nextSpike = performance.now() + 25000 + Math.random() * 15000;
+function sample(withGpu) {
+  if (APP) return; // App liefert die Messwerte
+  const m = model(), t = performance.now();
+  if (t > nextSpike) { spikeUntil = t + 1000; nextSpike = t + 25000 + Math.random() * 15000; }
+  const spike = t < spikeUntil && m.mode === 'fg60';
+  const over = S.load === 2;
+  L.eingang = S.link === 'signal' && !S.first ? 60 + walk('e', 0.2) : 0;
+  L.bew = over ? 8 + walk('b2', 0.3) : spike ? 6 + Math.random() * 2 : 4.4 + walk('b', 0.25);
+  L.zw = 0.95 + walk('z', 0.04); L.apple = 11.4 + walk('a', 0.8);
+  L.bereit = m.bereit == null ? null : m.bereit + walk('r', 0.6) + (spike ? 2 : 0);
+  if (!isLive()) {
+    L.punkt = null; L.plus = null;
+    if (withGpu || L.gpuFg == null) {
+      const cap = S.link === 'signal' && !S.first ? m.game * 0.30 / 10 : 0;
+      L.gpuFg = cap ? cap + walk('g0', 0.2) : 0; L.gpuAll = 8 + L.gpuFg + walk('G0', 1.5) + (S.load ? 30 : 0);
+    }
+    return;
+  }
+  L.punkt = m.punkt == null ? null : clamp(over ? 86 + walk('p2', 0.6) : m.punkt + walk('p', 0.6) - (spike ? 1.5 : 0), 0, 100);
+  L.late = L.punkt == null ? 0 : 100 - L.punkt;
+  L.plus = m.plus === 0 ? 0 : m.plus + walk('v', 1.5);
+  if (withGpu || L.gpuFg == null) {
+    L.gpuFg = Math.max(0.5, m.gpuFg + walk('g', 1.0) + (spike ? 1 : 0));
+    L.gpuAll = over ? 88 + walk('G2', 1.5) : m.gpuAll + walk('G', 2.5) + (spike ? 6 : 0);
+  }
+}
+
+/* ---------- Gesamturteil mit 3-s-Bestätigung ---------- */
+let verdict = 'ruhig', pendV = 'ruhig', pendSince = 0;
+const RANK = { ruhig: 0, knapp: 1, ueberlastet: 2 };
+function rateNow() {
+  if (!isLive()) return null;
+  const m = model(); let r = 'ruhig';
+  const up = v => { if (RANK[v] > RANK[r]) r = v; };
+  if (L.punkt != null) up(L.punkt >= 98 ? 'ruhig' : L.punkt >= 90 ? 'knapp' : 'ueberlastet');
+  if (L.gpuAll != null) up(L.gpuAll < 60 ? 'ruhig' : L.gpuAll <= 85 ? 'knapp' : 'ueberlastet');
+  if (m.mode === 'fg60' && L.bew != null) {
+    const res = 33.3 - ((L.erf ?? 0.30) + L.bew + (m.out / m.game) * ((L.zw ?? 0.95) + (L.anz ?? m.anz)));
+    up(res > 15 ? 'ruhig' : res >= 5 ? 'knapp' : 'ueberlastet');
+  }
+  if (L.eingang != null && srcCard()) up(L.eingang >= 59.5 ? 'ruhig' : L.eingang >= 58 ? 'knapp' : 'ueberlastet');
+  return r;
+}
+function updateVerdict() {
+  const raw = rateNow(), t = performance.now();
+  if (raw == null) { verdict = null; pendV = null; return; }
+  if (verdict == null) { verdict = raw; pendV = raw; pendSince = t; return; }
+  if (raw !== pendV) { pendV = raw; pendSince = t; }
+  if (raw !== verdict && t - pendSince >= 3000) verdict = raw;
+}
+
+/* ---------- Frame-Zeit-Simulation (je Ausgabebild k × 5,556 ms) ---------- */
+const FT = { frames: [], simT: performance.now() - 6000, i: 0 };
+function ftAdvance(now) {
+  if (APP) { while (FT.frames.length && FT.frames[0].t < now - 40000) FT.frames.shift(); return; } // Abstände kommen aus state.m.frames
+  if (!isLive()) { FT.simT = now; return; }
+  const m = model(), tick = 1000 / m.h;
+  let guard = 0;
+  while (FT.simT < now && guard++ < 2000) {
+    let dt, nominal;
+    if (m.mode === 'aus') { nominal = 1000 / m.game; dt = Math.random() < 0.04 ? nominal * 1.5 : nominal; }
+    else {
+      const k0 = Math.floor((FT.i + 1) * m.h / m.out) - Math.floor(FT.i * m.h / m.out);
+      nominal = k0 * tick; dt = (Math.random() * 100 > (L.punkt ?? 99.6)) ? (k0 + 1) * tick : nominal;
+    }
+    FT.i++; FT.simT += dt; FT.frames.push({ t: FT.simT, dt, late: dt > nominal + 0.5 });
+  }
+  while (FT.frames.length && FT.frames[0].t < now - 40000) FT.frames.shift(); // 640 px bei 60 px/s ≈ 10,7 s
+}
+
+/* ---------- Ton-Pegel: −20 dBFS, Drift ± 6, Spitzen bis −4, Halter 1,5 s ---------- */
+const A = { lvl: -60, peak: -60, peakT: 0, drift: 0, burst: 0 };
+const hasAudio = () => S.link === 'signal' && !S.first && srcAudio() && S.audioIn === 'karte' && !S.micDenied;
+function audioStep(dt, now) {
+  let target = -60;
+  if (APP) { const lv = AS && AS.audio && AS.audio.level; if (hasAudio() && typeof lv === 'number') target = clamp(lv, -60, 0); }
+  else if (hasAudio()) {
+    A.drift = clamp(A.drift + (Math.random() * 2 - 1) * 0.5, -6, 6);
+    if (Math.random() < 0.015) A.burst = 10 + Math.random() * 6;
+    A.burst *= 0.92;
+    target = clamp(-20 + A.drift + A.burst + (Math.random() * 2 - 1) * 2, -60, -4);
+  }
+  A.lvl = target > A.lvl ? target : Math.max(target, A.lvl - 24 * dt);
+  if (A.lvl >= A.peak) { A.peak = A.lvl; A.peakT = now; }
+  else if (now - A.peakT > 1500) A.peak = Math.max(A.lvl, A.peak - 13.3 * dt);
+}
+
+/* ---------- Aufnahme: 5,53 MB je neues Spielbild ---------- */
+function recStats() {
+  if (!S.rec) return null;
+  if (APP) return { sec: S.rec.sec + (S.rec.live ? (performance.now() - S.rec.at) / 1000 : 0), gb: S.rec.bytes / 1e9 };
+  const sec = (performance.now() - S.rec.t0) / 1000;
+  return { sec, gb: S.rec.mb / 1000 };
+}
+/* Restzeit im Aufnahme-Ordner (App): ca. 10 GB pro Minute (KONZEPT §8) */
+const restMin = () => APP && typeof S.recFreeGB === 'number' ? S.recFreeGB / 10 : null;
+function restText(min) { return min == null ? '' : min >= 120 ? `about ${Math.round(min / 60)}${NN}h left` : min >= 1 ? `about ${Math.floor(min)}${NN}min left` : 'under 1' + NN + 'min left'; }
+function recFreeText() {
+  const m = model(), free = S.freeGB - (S.rec ? S.rec.mb / 1000 : 0);
+  const gbMin = m.game * 5.53 * 60 / 1000;
+  const h = Math.round(free / gbMin / 60);
+  const disk = S.dir === 'desk' ? 'Macintosh HD' : 'Recordings';
+  const fr = free >= 1000 ? `${f2.format(free / 1000)}${NN}TB` : `${Math.round(free)}${NN}GB`;
+  return `${disk} · ${fr} free · room for about ${h < 1 ? Math.round(free / gbMin) + NN + 'min' : h + NN + 'h'}`;
+}
+
+/* ===================================================================
+   AKTIONEN
+   =================================================================== */
+let kbAct = false; // Tastatur-ausgelöst → nicht animieren
+function act(fn) { return (...a) => { fn(...a); render(); }; }
+/* Befehl an die App + optimistischer Wert: bis die App ihn bestätigt (höchstens 0,7 s) überschreibt ein älterer
+   Zustand ihn nicht (kein Zurückspringen). */
+const PEND = {};
+/* innerHTML nur bei Änderung: render() läuft in der App 4×/s – neu gesetzte Kinder eines Knopfs würden sonst den Klick verschlucken */
+const setH = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+const setT = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const setX = (el, f) => { const v = `scaleX(${Math.round(f * 1000) / 1000})`; if (el.style.transform !== v) el.style.transform = v; }; // Balken nur per transform
+/* App: denselben Text nicht neu setzen – render() läuft ≈ 4×/s, ein ersetzter Textknoten heißt Layout + Neuzeichnen */
+if (APP) {
+  const tc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+  Object.defineProperty(Node.prototype, 'textContent', { configurable: true, enumerable: tc.enumerable, get: tc.get, set(v) {
+    const t = v == null ? '' : String(v), f = this.firstChild;
+    if (this.nodeType === 1 && (f ? f.nodeType === 3 && !f.nextSibling && f.data === t : t === '')) return;
+    tc.set.call(this, t);
+  } });
+}
+if (APP) {
+  const sa = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (n, v) { if (this.getAttribute(n) === String(v)) return; sa.call(this, n, v); };
+}
+function cmd(c, v, field, val) {
+  if (!APP) return;
+  fg60App.send(c, v);
+  if (field) PEND[field] = { v: val === undefined ? v : val, until: performance.now() + 700 };
+}
+let volSentAt = 0, volTimer = 0;
+function sendVolume() { // gedrosselt ~20/s, letzter Wert kommt immer an
+  clearTimeout(volTimer);
+  const t = performance.now();
+  if (t - volSentAt >= 50) { volSentAt = t; cmd('volume', S.volume, 'volume'); }
+  else volTimer = setTimeout(sendVolume, 50 - (t - volSentAt));
+}
+function setFull(v) { if (S.monitorGone && !APP) return; S.vollbild = v; cmd('fullscreen', v, 'fullscreen'); }
+function setOverlay(v) { S.overlay = v; cmd('overlay', v, 'overlay'); }
+function setProtect(v) { S.protect = v; S.hud = v; settle(); cmd('protect', v, 'protect'); }
+function setOrig(v) { S.orig = v; cmd('original', v, 'original'); }
+function applyPreset(p, quiet) {
+  if (p === 'eigene') {
+    if (!S.custom) return; Object.assign(S, S.custom);
+    if (APP) { cmd('mode', S.mode, 'mode'); if (S.mode === 'fg60') { cmd('fps', S.fps, 'fps'); cmd('lag', S.lag, 'lag'); } }
+  } else {
+    Object.assign(S, presetValues(p));
+    if (APP) { cmd('preset', p); const u = performance.now() + 700; PEND.mode = { v: S.mode, until: u }; PEND.fps = { v: S.fps, until: u }; PEND.lag = { v: S.lag, until: u }; }
+  }
+  if (APP && p !== 'eigene') { S.preset = S.base = p; } else settle();
+  if (!quiet) {
+    const name = p === 'eigene' ? 'Custom' : PRESETS[p].name;
+    toast(`${name} · ${S.mode === 'fg60' ? S.fps + NN + 'fps · ' + lagName(S.lag) : S.mode === 'apple' ? 'Apple · 60' + NN + 'fps' : 'Original'}`);
+  }
+}
+function setMode(v) { if (S.mode === v) return; S.mode = v; settle(); cmd('mode', v, 'mode'); toast(v === 'fg60' ? 'Frame generation · VIctor' : v === 'apple' ? 'Frame generation · Apple, locked at 60' + NN + 'fps' : 'Frame generation · off'); }
+function setFps(v) { if (S.mode !== 'fg60' || S.fps === v) return; S.fps = v; settle(); cmd('fps', v, 'fps'); }
+function setLag(v) { if (S.mode !== 'fg60' || S.lag === v) return; S.lag = v; settle(); cmd('lag', v, 'lag'); }
+function setMonitor(id) {
+  if (APP) { if (S.monitor !== id) { S.monitor = id; cmd('display', id, 'display'); } return; }
+  if (S.monitor === id && !S.monitorGone) return;
+  S.monitor = id; S.monitorGone = false;
+  reflowRates(true);
+  dMonBtn();
+}
+function reflowRates(announce) {
+  if (APP) return; // die App bildet die Bildraten zum Monitor neu
+  const h = hzOf();
+  if (S.preset !== 'eigene') { const p = S.preset; Object.assign(S, presetValues(p)); settle(); if (announce) toast(`${PRESETS[p].name} · ${S.fps}${NN}fps, in sync with ${h}${NN}Hz`); return; }
+  if (!rateList().includes(S.fps)) { S.fps = nearest(evenRates(h), S.fps); settle(); if (announce) toast(`Frame rate · ${S.fps}${NN}fps, in sync with ${h}${NN}Hz`); }
+}
+function toggleRun() {
+  if (S.first) return;
+  S.running = !S.running;
+  cmd(S.running ? 'start' : 'stop', undefined, 'running', S.running);
+  if (S.running) { if (!APP) FT.simT = performance.now(); verdict = null; }
+  toast(S.running ? 'Output started · ' + (S.vollbild ? 'fullscreen' : 'windowed') + ' on ' + monName() : 'Output stopped · display released');
+}
+function toggleRec() {
+  if (APP) {
+    if (S.rec) { const path = S.rec.path || '', f = path.split('/').pop(); cmd('record', false, 'rec', false); S.rec = null; toast(f ? `Saved · ${f}` : 'Recording saved', { label: 'Show in Finder', fn: () => cmd('reveal', path || null) }); }
+    else if (S.link !== 'signal') toast('Recording needs a signal from the source.');
+    else { cmd('record', true, 'rec', true); S.rec = { sec: 0, bytes: 0, path: '', at: performance.now(), live: true }; toast('Recording · lossless to ' + folderName(S.recFolder)); }
+    return;
+  }
+  if (S.rec) {
+    const name = S.rec.name; const st = recStats();
+    S.freeGB -= st.gb; S.rec = null;
+    toast(`Saved · ${name}`, { label: 'Show in Finder', fn: () => toast(S.dir === 'da' ? 'Finder: /Volumes/Recordings/fg60/' : 'Finder: Desktop') });
+  } else {
+    if (S.link !== 'signal' || S.first) { toast('Recording needs a signal from the card.'); return; }
+    const d = new Date(); const stamp = `${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+    S.rec = { t0: performance.now(), last: performance.now(), mb: 0, name: `fg60_20261208_${stamp}.rec` };
+    toast('Recording · lossless to ' + DIRS[S.dir].name);
+  }
+}
+function setVolume(v, announce) { S.volume = clamp(Math.round(v), 0, 100); if (S.volume > 0 && S.muted) { S.muted = false; cmd('muted', false, 'muted'); } sendVolume(); if (announce) toast(`Volume ${S.volume}${NN}%`); }
+function toggleMute() { S.muted = !S.muted; cmd('muted', S.muted, 'muted'); toast(S.muted ? 'Muted' : `Volume ${S.volume}${NN}%`); }
+function cycleOverlay() { const o = ['aus', 'kompakt', 'ausfuehrlich']; setOverlay(o[(o.indexOf(S.overlay) + 1) % 3]); toast('Performance overlay · ' + { aus: 'Off', kompakt: 'Compact', ausfuehrlich: 'Detailed' }[S.overlay]); }
+function lowerTo60() {
+  const prev = S.fps; const low = APP ? Math.min(...rateList()) : evenRates(hzOf())[0];
+  S.fps = low; settle(); cmd('fps', low, 'fps'); render();
+  toast(`Frame rate · lowered to ${low}${NN}fps`, { label: 'Undo', fn: () => { S.fps = prev; settle(); cmd('fps', prev, 'fps'); render(); } });
+}
+function chooseSource(id) {
+  if (!SOURCES[id] || SOURCES[id].off) return;
+  if (APP) { S.src = id; S.link = 'verbinden'; cmd('source', id, 'source'); render(); return; }
+  S.src = id; S.lastSrc = id; connect();
+}
+let linkTimer = 0, attemptTimer = 0;
+function connect() {
+  clearTimeout(linkTimer); clearInterval(attemptTimer);
+  S.link = 'verbinden'; render();
+  linkTimer = setTimeout(() => { const wasLost = S.attempt > 0; S.link = 'signal'; S.attempt = 0; FT.simT = performance.now(); verdict = null; enterAnim(); render(); if (wasLost) toast('Signal’s back'); }, 1200);
+}
+function cancelConnect() { if (APP) { cmd('cancel'); S.src = null; S.link = 'keine'; render(); return; } clearTimeout(linkTimer); S.link = 'keine'; render(); }
+function hdmi(pull) {
+  clearTimeout(linkTimer);
+  if (pull) { setTimeout(() => { S.link = 'keinSignal'; if (S.rec) toggleRec(); toast('Signal lost — reconnecting…'); render(); }, 500); }
+  else { S.attempt = 1; connect(); }
+}
+function usb(off) {
+  clearTimeout(linkTimer); clearInterval(attemptTimer);
+  if (off) {
+    S.link = 'getrennt'; S.attempt = 1; if (S.rec) toggleRec(); toast('Signal lost — reconnecting…');
+    attemptTimer = setInterval(() => { S.attempt++; render(); }, 2000);
+  } else { S.attempt = Math.max(1, S.attempt); connect(); }
+  render();
+}
+
+/* ===================================================================
+   POPOVER · MENÜ · TOOLTIP · TOAST
+   =================================================================== */
+const stage = $('#stage'), layer = $('#layer');
+let openPop = null;
+function openPopover(anchor, build, opts = {}) {
+  const same = openPop && openPop.anchor === anchor;
+  closePop(true);
+  if (same) return;
+  const el = document.createElement('div');
+  el.className = 'pop ' + (opts.cls || '');
+  el.setAttribute('role', opts.role || 'dialog');
+  if (opts.label) el.setAttribute('aria-label', opts.label);
+  build(el);
+  layer.appendChild(el);
+  const sr = stage.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let x = opts.align === 'right' ? ar.right - sr.left - w : ar.left - sr.left;
+  if (opts.width) { el.style.width = opts.width + 'px'; }
+  let y = opts.above ? ar.top - sr.top - h - 6 : ar.bottom - sr.top + 6;
+  x = clamp(x, 8, sr.width - w - 8);
+  // nie über der Vorschau: seitlich ausweichen
+  const pr = $('#pv').getBoundingClientRect();
+  const px0 = pr.left - sr.left, px1 = pr.right - sr.left, py0 = pr.top - sr.top, py1 = pr.bottom - sr.top;
+  if (x < px1 && x + w > px0 && y < py1 && y + h > py0) {
+    if (px1 + 8 + w <= sr.width - 8 && ar.left - sr.left >= (px0 + px1) / 2) x = px1 + 8; else x = Math.max(8, px0 - w - 8);
+  }
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.transformOrigin = `${clamp(ar.left + ar.width / 2 - sr.left - x, 0, w)}px ${opts.above ? h + 'px' : '0px'}`;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+  anchor.setAttribute('aria-expanded', 'true');
+  openPop = { el, anchor, refresh: opts.refresh };
+  const f = el.querySelector('.mi[aria-checked="true"]:not([disabled])') || el.querySelector('.mi:not([disabled]),button:not([disabled]),input');
+  if (f && !opts.noFocus) f.focus({ preventScroll: true });
+}
+function closePop(instant, refocus) {
+  if (!openPop) return;
+  const { el, anchor } = openPop; openPop = null;
+  anchor.setAttribute('aria-expanded', 'false');
+  el.classList.remove('in'); el.classList.add('out');
+  setTimeout(() => el.remove(), instant ? 0 : 110);
+  if (refocus) anchor.focus({ preventScroll: true });
+}
+document.addEventListener('pointerdown', e => {
+  if (openPop && !openPop.el.contains(e.target) && !openPop.anchor.contains(e.target)) closePop();
+}, true);
+function menu(anchor, groups, onPick, opts = {}) {
+  openPopover(anchor, el => {
+    groups.forEach((g, gi) => {
+      if (gi) el.insertAdjacentHTML('beforeend', '<div class="msep"></div>');
+      if (g.title) el.insertAdjacentHTML('beforeend', `<div class="menu-h">${g.title}</div>`);
+      g.items.forEach(it => {
+        const b = document.createElement('button');
+        b.className = 'mi'; b.setAttribute('role', it.cmd ? 'menuitem' : 'menuitemradio');
+        if (!it.cmd) b.setAttribute('aria-checked', it.on ? 'true' : 'false');
+        if (it.disabled) b.disabled = true;
+        b.innerHTML = `<span class="mi-chk">${it.on ? ICON.check : ''}</span><span class="mi-t"><span>${it.label}</span>${it.sub ? `<span class="mi-s">${it.sub}</span>` : ''}</span>`;
+        b.addEventListener('click', () => { closePop(false, true); onPick(it.id); render(); });
+        el.appendChild(b);
+      });
+    });
+  }, { role: 'menu', cls: 'menu', ...opts });
+}
+// Tooltips: erster nach 500 ms, folgende sofort (warm)
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); stage.appendChild(tip);
+let tipTimer = 0, tipHideAt = 0, tipFor = null;
+function showTip(t) {
+  tip.textContent = t.dataset.tip; tipFor = t;
+  const sr = stage.getBoundingClientRect(), r = t.getBoundingClientRect();
+  tip.style.left = '0px'; tip.style.top = '0px'; tip.classList.remove('in');
+  const w = tip.offsetWidth;
+  tip.style.left = clamp(r.left - sr.left + r.width / 2 - w / 2, 8, sr.width - w - 8) + 'px';
+  tip.style.top = (r.bottom - sr.top + 6) + 'px';
+  requestAnimationFrame(() => tip.classList.add('in'));
+}
+function hideTip() { if (tip.classList.contains('in')) tipHideAt = performance.now(); tip.classList.remove('in'); tipFor = null; }
+stage.addEventListener('pointerover', e => {
+  const t = e.target.closest('[data-tip]'); if (!t || t === tipFor) return;
+  clearTimeout(tipTimer);
+  const warm = tip.classList.contains('in') || performance.now() - tipHideAt < 600;
+  tipTimer = setTimeout(() => showTip(t), warm ? 0 : 500);
+});
+stage.addEventListener('pointerout', e => {
+  const t = e.target.closest('[data-tip]'); if (!t || t.contains(e.relatedTarget)) return;
+  clearTimeout(tipTimer); hideTip();
+});
+stage.addEventListener('pointerdown', () => { clearTimeout(tipTimer); hideTip(); });
+// Toasts: unten rechts, Stapel max. 3, je Ebene −5 %, 4 s, Pause bei Hover
+const toastBox = $('#toasts'); let toasts = []; let toastHover = false;
+function toast(text, action) {
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+  const s = document.createElement('span'); s.className = 't-txt'; s.textContent = text; t.appendChild(s);
+  if (action) { const b = document.createElement('button'); b.className = 't-act'; b.textContent = action.label; b.addEventListener('click', () => { dismiss(t); action.fn(); }); t.appendChild(b); }
+  toastBox.appendChild(t); toasts.unshift({ el: t, left: 4000, last: performance.now() }); wakeLoop();
+  if (toasts.length > 3) dismiss(toasts[toasts.length - 1].el);
+  t.addEventListener('pointerenter', () => toastHover = true); t.addEventListener('pointerleave', () => toastHover = false);
+  layoutToasts(true);
+}
+function dismiss(el) { const i = toasts.findIndex(x => x.el === el); if (i < 0) return; toasts.splice(i, 1); el.classList.add('gone'); setTimeout(() => el.remove(), 220); layoutToasts(); if (!toasts.length) toastHover = false; }
+function layoutToasts(fresh) {
+  let y = 0;
+  toasts.forEach((o, i) => {
+    const el = o.el;
+    const tr = toastHover ? `translateY(${-y}px)` : `translateY(${-i * 10}px) scale(${1 - i * 0.05})`;
+    if (fresh && i === 0) { el.style.transform = 'translateY(16px)'; el.style.opacity = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = tr; el.style.opacity = '1'; })); }
+    else { el.style.transform = tr; el.style.opacity = i > 2 ? '0' : '1'; }
+    el.style.zIndex = 10 - i; el.style.transformOrigin = 'bottom center';
+    y += el.offsetHeight + 8;
+  });
+}
+toastBox.addEventListener('pointerenter', () => { toastHover = true; layoutToasts(); });
+toastBox.addEventListener('pointerleave', () => { toastHover = false; layoutToasts(); });
+function toastTick(dt) { if (toastHover) return; for (const o of [...toasts]) { o.left -= dt; if (o.left <= 0) dismiss(o.el); } }
+
+/* ===================================================================
+   ZAHLEN-ROLLE (nur geänderte Ziffern rollen, 320 ms)
+   =================================================================== */
+class Roll {
+  constructor(el) { this.el = el; this.str = null; }
+  set(str) {
+    if (str === this.str) return;
+    const prev = this.str; this.str = str;
+    const shape = s => s.replace(/\d/g, '0');
+    const anim = prev != null && !reduceMQ.matches && !kbAct && shape(prev) === shape(str);
+    if (!anim) {
+      this.el.innerHTML = [...str].map(c => /\d/.test(c)
+        ? `<span class="rd"><span class="rs" style="transform:translateY(${-c * 10}%)">${[0,1,2,3,4,5,6,7,8,9].map(d => `<i>${d}</i>`).join('')}</span></span>`
+        : `<span class="rc">${c}</span>`).join('');
+      this.el.setAttribute('aria-label', str);
+      return;
+    }
+    const kids = this.el.children;
+    [...str].forEach((c, i) => { if (/\d/.test(c) && c !== prev[i]) kids[i].firstChild.style.transform = `translateY(${-c * 10}%)`; });
+    this.el.setAttribute('aria-label', str);
+  }
+}
+const R = {};
+['vGame', 'vOut', 'vPunkt', 'vVerz', 'vGpuFg', 'vGpuAll'].forEach(id => R[id] = new Roll($('#' + id)));
+
+/* ===================================================================
+   BILDFOLGE (Takt-Leiste): Spielbilder, Ausgabebilder, Monitor-Takte
+   =================================================================== */
+function buildCad(root, labels = true) {
+  root.innerHTML = '';
+  const rows = {};
+  [['g', 'Game', 'ct'], ['o', 'Output', 'ct out'], ['t', 'Display', 'ct tk']].forEach(([k, lab, cls]) => {
+    const l = document.createElement('div'); l.className = 'cl'; l.textContent = labels ? lab : ''; root.appendChild(l);
+    const tr = document.createElement('div'); tr.className = cls; root.appendChild(tr); rows[k] = tr;
+  });
+  const pool = (tr, n, cls) => Array.from({ length: n }, () => { const d = document.createElement('i'); d.className = cls; d.style.opacity = '0'; tr.appendChild(d); return d; });
+  return { root, rows, g: pool(rows.g, 10, 'bar g'), o: pool(rows.o, 30, 'bar o'), t: pool(rows.t, 30, 't') };
+}
+function drawCad(c, { h, out, game, mode, width }) {
+  const N = Math.round(h * 0.1334);           // ca. 133 ms Ausschnitt
+  const tw = width / N, gap = 2;
+  const gl = h / game;                          // Takte je Spielbild
+  c.g.forEach((d, i) => {
+    const x = i * gl * tw;
+    if (x < width - 1) { d.style.transform = `translateX(${x}px)`; d.style.width = Math.max(1, Math.min(gl * tw, width - x) - gap) + 'px'; d.style.opacity = '1'; }
+    else d.style.opacity = '0';
+  });
+  c.o.forEach((d, i) => {
+    const s = Math.floor(i * h / out), e = Math.floor((i + 1) * h / out);
+    if (s < N) {
+      const real = mode === 'aus' || Math.abs(i * game / out - Math.round(i * game / out)) < 1e-6;
+      d.className = 'bar o ' + (real ? 'real' : 'gen');
+      d.style.transform = `translateX(${s * tw}px)`; d.style.width = Math.max(1, Math.min(e, N) * tw - s * tw - gap) + 'px'; d.style.opacity = '1';
+    } else d.style.opacity = '0';
+  });
+  c.t.forEach((d, i) => { if (i <= N) { d.style.transform = `translateX(${Math.min(i * tw, width - 1)}px)`; d.style.opacity = '.7'; } else d.style.opacity = '0'; });
+}
+function cadText(m) {
+  const tick = 1000 / m.h;
+  if (m.mode === 'aus') return `Original: each game frame lasts ${Math.round(m.h / m.game)} refreshes (${f1.format(1000 / m.game)}${NN}ms)`;
+  if (!m.even) return `<b>${m.out}${NN}fps</b> on ${m.h}${NN}Hz: frames alternate between ${Math.round(Math.ceil(m.h / m.out) * tick)} and ${Math.round(Math.floor(m.h / m.out) * tick)}${NN}ms, so pacing is uneven`;
+  const k = m.h / m.out, z = m.out / m.game - 1;
+  return `<b>${m.out}${NN}fps</b> on ${m.h}${NN}Hz: each frame ${k} ${k === 1 ? 'refresh' : 'refreshes'} (${f1.format(k * tick)}${NN}ms) · ${z} generated ${z === 1 ? 'frame' : 'frames'} per game frame`;
+}
+
+/* ===================================================================
+   CANVAS: Frame-Zeit-Spur (60 px/s) und Sparklines
+   =================================================================== */
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let COL = {};
+function readColors() { COL = { t1: cssv('--text-1'), t2: cssv('--text-2'), t3: cssv('--text-3'), acc: cssv('--accent-text'), line: cssv('--line'), sub: cssv('--line-subtle'), warn: cssv('--warn'), err: cssv('--error') }; }
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const W = Math.round(r.width * d), H = Math.round(r.height * d);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return { g, w: r.width, h: r.height };
+}
+const tween = { target: 16.7, yMax: 36.7, tT: null, tY: null };
+function tw(obj, key, to, ms, ease) { const from = obj[key]; const t0 = performance.now(); obj['_' + key] = { from, to, t0, ms, ease }; }
+function twStep(obj, key, now) { const a = obj['_' + key]; if (!a) return; const p = clamp((now - a.t0) / a.ms, 0, 1); obj[key] = a.from + (a.to - a.from) * a.ease(p); if (p >= 1) obj['_' + key] = null; }
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const springSmooth = p => 1 - (1 + 8 * p) * Math.exp(-8 * p) * (1 - p) - 0; // kritisch gedämpft, endet bei 1
+let lastTarget = null;
+let traceKey = '';
+/* Takt-Streifen: die letzten Sekunden in 125-ms-Feldern, je Feld eine Kapsel nach dem schlechtesten Bild darin.
+   Pünktlich = kleine leise Kapsel, knapp (ein Takt daneben) = höher, gelb, Hänger (ein ganzes Ausgabebild zu spät) = am
+   höchsten, rot. Keine Skala, die beim Fensterziehen platzt; gezeichnet nur, wenn ein Feld fertig ist (8×/s). */
+function drawTrace(now) {
+  const c = $('#ftCv'), m = model(), live = isLive(), SLOT = 125;
+  const lag = APP ? 300 : 0, cur = Math.floor((now - lag) / SLOT); // App: Abstände kommen gebündelt ≈ 4×/s
+  const wv = c.parentElement.clientWidth;
+  const key = cur + '|' + wv + 'x' + c.clientHeight + '|' + FT.frames.length + '|' + m.out + '|' + live;
+  if (key === traceKey) return; traceKey = key;
+  const { g, w, h } = fit(c);
+  g.clearRect(0, 0, w, h);
+  const pitch = 6, bw = 3, n = Math.max(1, Math.floor((wv + pitch - bw) / pitch));
+  $('#ftSpan').textContent = 'Cadence · last ' + Math.round(n * SLOT / 1000) + ' s';
+  const target = 1000 / m.out, tick = 1000 / m.h, hi = Math.ceil(m.h / m.out) * tick;
+  const sev = new Int8Array(n).fill(-1); // -1 keine Daten, 0 pünktlich, 1 knapp, 2 Hänger
+  for (const f of FT.frames) {
+    const i = n - 1 - (cur - Math.floor(f.t / SLOT)); if (i < 0 || i >= n) continue;
+    const v = !f.late ? 0 : f.dt >= hi + target - 1.5 ? 2 : 1;
+    if (v > sev[i]) sev[i] = v;
+  }
+  const mid = Math.round(h / 2), size = [4, Math.min(12, h - 2), Math.min(20, h - 2)];
+  for (let i = 0; i < n; i++) {
+    const v = sev[i]; if (v < 0) continue;
+    const hh = size[v], x = wv - (n - i) * pitch + (pitch - bw);
+    g.globalAlpha = v ? 1 : (live ? .28 : .16) + .5 * i / n * (live ? 1 : .5); // ältere leiser
+    g.fillStyle = v === 0 ? COL.t1 : v === 1 ? COL.warn : COL.err;
+    g.beginPath(); g.roundRect(x, mid - hh / 2, bw, hh, bw / 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  // Gleiten: ab Beginn des aktuellen Schlitzes 1 Schlitz je 125 ms nach links, bis zu 8 Schlitze (Puffer, falls das
+  // Neuzeichnen später kommt). Neu gezeichnet wird um genau einen Schlitz versetzt: kein Sprung.
+  if (FT.anim) FT.anim.cancel();
+  FT.anim = null;
+  if (live && !reduceMQ.matches) {
+    FT.anim = c.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-8 * pitch}px)` }], { duration: 8 * SLOT, fill: 'forwards' });
+    FT.anim.startTime = cur * SLOT + lag;
+  }
+}
+
+
+/* ===================================================================
+   UI-SPEZIFISCH (v10 Liquid Glass)
+   =================================================================== */
+ICON.mon = '<svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="9" rx="1.5"/><path d="M6 14h4M8 11.5V14"/></svg>';
+ICON.laptop = '<svg class="i" viewBox="0 0 16 16"><rect x="3" y="3.5" width="10" height="7" rx="1"/><path d="M1.5 12.5h13"/></svg>';
+ICON.folder = '<svg class="i" viewBox="0 0 16 16"><path d="M1.5 4.5a1 1 0 0 1 1-1H6l1.5 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>';
+$$('[data-ic]').forEach(e => e.innerHTML = ICON[e.dataset.ic]);
+Object.assign(MODE_HINT, { fg60: '60–120 fps with barely any delay.', apple: 'Locked at 60 fps, about 30 ms behind.', aus: 'Untouched — exactly what the game renders.' });
+Object.assign(LAG_HINT, { 58: 'About 8 ms sooner; edges a touch restless.', 66: 'Always between two real frames.', 83: 'Stays clean even when the game stutters.' });
+const DIRS = { da: { name: 'Recordings/fg60', free: 1840 }, desk: { name: 'Desktop', free: 212 } };
+S.dir = 'da';
+
+function kbFlash() { kbAct = true; document.documentElement.classList.add('kb'); clearTimeout(kbFlash.t); kbFlash.t = setTimeout(() => { kbAct = false; document.documentElement.classList.remove('kb'); }, 160); }
+function bindSeg(seg, get, set) {
+  seg.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || seg.classList.contains('dis')) return; set(b.dataset.v); render(); });
+  seg.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const bs = $$('button[data-v]', seg).filter(b => b.offsetWidth > 0); const i = bs.findIndex(b => b.dataset.v === String(get()));
+    const n = bs[clamp(i + (e.key === 'ArrowRight' ? 1 : -1), 0, bs.length - 1)];
+    kbFlash(); set(n.dataset.v); render(); n.focus();
+  });
+}
+function paintSeg(seg, val, opts = {}) {
+  const bs = $$('button[data-v]', seg); const th = $('.thumb', seg);
+  let sel = null;
+  bs.forEach(b => { const on = b.dataset.v === String(val); b.setAttribute('aria-checked', on); b.tabIndex = on || (val == null && b === bs[0]) ? 0 : -1; if (on) sel = b; });
+  seg.classList.toggle('dis', !!opts.disabled); seg.classList.toggle('none', !sel);
+  if (sel && th) {
+    const tr = `translateX(${sel.offsetLeft}px)`, w = sel.offsetWidth + 'px';
+    if (th.style.transform && th.style.transform !== tr && !kbAct && !reduceMQ.matches) { th.classList.remove('lift'); void th.offsetWidth; th.classList.add('lift'); }
+    th.style.width = w; th.style.transform = tr;
+  }
+}
+bindSeg($('#tseg'), () => S.preset, v => applyPreset(v));
+bindSeg($('#segMode'), () => S.mode, v => setMode(v));
+bindSeg($('#segLag'), () => S.lag, v => setLag(+v));
+bindSeg($('#segOv'), () => S.overlay, v => setOverlay(v));
+let fpsKey = '';
+function buildFpsSeg() {
+  const seg = $('#segFps'); const list = rateList(); const h = hzOf(); const key = list.join(',') + h;
+  if (key === fpsKey) return; fpsKey = key;
+  seg.innerHTML = list.map(f => `<button role="radio" data-v="${f}" class="num"${Number.isInteger(h / f) ? '' : ` data-tip="${f} fps: uneven on ${h} Hz" aria-label="${f} fps, uneven"`}>${f}${Number.isInteger(h / f) ? '' : '<span class="un" aria-hidden="true">*</span>'}</button>`).join('') + '<span class="thumb"><i></i></span>';
+}
+bindSeg($('#segFps'), () => S.fps, v => setFps(+v));
+bindSeg($('#corner'), () => S.corner, v => { S.corner = v; });
+$$('.reset').forEach(b => b.addEventListener('click', () => {
+  const v = presetValues(S.base), k = b.dataset.reset;
+  if (k === 'bild') { S.protect = v.protect; S.hud = v.hud; cmd('protect', v.protect, 'protect'); }
+  else { S[k] = v[k]; cmd(k, v[k], k); }
+  settle(); render();
+}));
+$('#lagFine').addEventListener('input', e => { if (S.mode !== 'fg60') return; const l = LAG_STEPS[+e.target.value]; if (l == null || l === S.lag) return; S.lag = l; settle(); cmd('lag', l, 'lag'); render(); });
+function bindSwitch(el, fn) { el.addEventListener('click', () => { fn(el.getAttribute('aria-checked') !== 'true'); render(); }); }
+bindSwitch($('#swVoll'), v => setFull(v));
+bindSwitch($('#swProt'), v => setProtect(v));
+bindSwitch($('#swHud'), v => { S.hud = v; settle(); });
+bindSwitch($('#swErw'), v => { S.erweitert = v; });
+bindSwitch($('#swAll'), v => { S.allRates = v; reflowRates(true); });
+const setSw = (id, on, dis) => { const e = $(id); e.setAttribute('aria-checked', !!on); e.disabled = !!dis; };
+
+$('#srcList').addEventListener('click', e => { const b = e.target.closest('.srow'); if (!b || b.disabled) return; if (b.dataset.src === S.src && S.link === 'signal') return; chooseSource(b.dataset.src); });
+$('#monList').addEventListener('click', e => { const b = e.target.closest('.srow'); if (!b || b.disabled) return; setMonitor(b.dataset.mon); render(); });
+function rovingList(list) {
+  list.addEventListener('keydown', e => {
+    if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); e.stopPropagation();
+    const bs = $$('.srow:not([disabled])', list); const i = bs.indexOf(document.activeElement);
+    bs[clamp(i + (e.key === 'ArrowDown' ? 1 : -1), 0, bs.length - 1)].focus();
+  });
+}
+rovingList($('#srcList')); rovingList($('#monList'));
+$('#btnScan').addEventListener('click', () => { if (APP) { cmd('reconnect'); toast('Reconnecting to ' + srcName() + '…'); } else toast('Searching… found 2 devices.'); });
+$('#btnDir').addEventListener('click', e => APP ? menu(e.currentTarget, [{ title: esc(S.recFolder || 'No folder chosen'), items: [
+  { id: 'reveal', label: 'Show in Finder', cmd: true, disabled: !S.recFolder }, { id: 'other', label: 'Other folder…', cmd: true }] }],
+  id => { if (id === 'reveal') cmd('reveal', S.recFolder); else if (S.rec) toast('Finish recording before changing the folder.'); else cmd('recFolder'); }, { width: 260 }) : menu(e.currentTarget, [{ title: 'Save to', items: [
+  { id: 'da', label: 'Recordings/fg60', sub: 'last used · 1.84 TB free', on: S.dir === 'da' },
+  { id: 'desk', label: 'Desktop', sub: 'Macintosh HD · 212 GB free', on: S.dir === 'desk' } ] },
+  { items: [{ id: 'other', label: 'Other folder…', cmd: true }] }],
+  id => { if (id === 'other') { toast('Opens the Finder folder picker.'); return; } if (S.rec) { toast('Finish recording before changing the folder.'); return; } S.dir = id; S.freeGB = DIRS[id].free; }, { width: 260 }));
+
+ICON.flag = '<svg class="i" viewBox="0 0 16 16"><path d="M3.5 14.5V2M3.5 2.5h8.5l-2 3 2 3H3.5"/></svg>';
+$('#markIc').innerHTML = ICON.flag;
+let markT = 0;
+function markNow() {
+  if (!APP || !S.dev) return;
+  cmd('mark');
+  const b = $('#btnMark'); b.classList.add('done'); $('#markLab').textContent = 'Flagged'; $('#markIc').innerHTML = ICON.check;
+  clearTimeout(markT); markT = setTimeout(() => { b.classList.remove('done'); $('#markLab').textContent = 'Flag a glitch'; $('#markIc').innerHTML = ICON.flag; render(); }, 900);
+}
+$('#btnMark').addEventListener('click', markNow);
+const isTextField = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'submit'].includes(el.type)));
+$('#btnStart').addEventListener('click', act(toggleRun));
+$('#btnRec').addEventListener('click', act(toggleRec));
+$('#btnKeys').addEventListener('click', e => showKeys(e.currentTarget));
+function showKeys(anchor) {
+  openPopover(anchor, el => {
+    el.innerHTML = `<div class="pop-pad" style="width:300px"><h4>Keyboard shortcuts</h4><p style="margin-bottom:10px">Active when VIctor is in front. Add ⌃⌥ to use them in game.</p><div class="keys">
+    <span>Start / stop</span><span>Space</span><span>Preset</span><span>1 · 2 · 3</span>
+    <span>Frame rate down / up</span><span>[ · ]</span><span>Response quicker / calmer</span><span>← · →</span>
+    <span>Switch VIctor ↔ Apple</span><span>M</span><span>Original (hold)</span><span>V · ⇧V</span>
+    <span>Performance overlay</span><span>H</span><span>Volume ± 10 %</span><span>↑ · ↓</span><span>Mute</span><span>0</span>
+    <span>Fullscreen · exit</span><span>F · Esc</span><span>Record</span><span>R</span><span>Screenshot</span><span>⇧S</span>${APP && S.dev ? '<span>Flag a glitch</span><span>B</span>' : ''}</div></div>`;
+  }, { align: 'right', label: 'Keyboard shortcuts', noFocus: true });
+}
+$('#btnMute').addEventListener('click', act(toggleMute));
+$('#vol').addEventListener('input', e => { setVolume(+e.target.value); render(); });
+$('#btnTon').addEventListener('click', e => showTon(e.currentTarget));
+function showTon(anchor) {
+  if (APP) { // App: nur Ton-Ausgabe (Eingang und „Ton an Bild“ haben noch keinen Befehl in der Brücke)
+    const outs = (AS && AS.audio && AS.audio.outs) || [{ uid: '', name: 'System default' }];
+    openPopover(anchor, el => {
+      el.innerHTML = `<div style="width:260px"><div class="menu-h">Audio output</div>${outs.map(o =>
+        `<button class="mi" role="menuitemradio" data-out="${esc(o.uid)}" aria-checked="${S.audioOut === o.uid}"><span class="mi-chk">${S.audioOut === o.uid ? ICON.check : ''}</span><span class="mi-t"><span>${esc(o.name)}</span></span></button>`).join('')}</div>`;
+    }, { label: 'Audio' });
+    $$('[data-out]').forEach(b => b.addEventListener('click', () => { S.audioOut = b.dataset.out; cmd('audioOut', S.audioOut, 'audioOut'); toast('Audio output · ' + outName(S.audioOut)); closePop(false, true); render(); }));
+    return;
+  }
+  openPopover(anchor, el => {
+    el.innerHTML = `<div style="width:260px"><div class="menu-h">Audio output</div>
+      ${[['system', 'System default', 'MacBook Pro Speakers'], ['mi', 'Mi Monitor (HDMI)', ''], ['airpods', 'AirPods Pro', '']].map(([id, l, sub]) =>
+        `<button class="mi" role="menuitemradio" data-out="${id}" aria-checked="${S.audioOut === id}"><span class="mi-chk">${S.audioOut === id ? ICON.check : ''}</span><span class="mi-t"><span>${l}</span>${sub ? `<span class="mi-s">${sub}</span>` : ''}</span></button>`).join('')}
+      <div class="msep"></div><div class="menu-h">Audio input</div>
+      <div data-audit-group class="seg pseg" id="segIn" role="radiogroup" aria-label="Audio input" style="margin:4px 6px 6px"><button role="radio" data-v="karte">Card audio</button><button role="radio" data-v="kein">No audio</button><span class="thumb"><i></i></span></div>
+      <div class="msep"></div>
+      <div class="popsw"><span>Sync audio to picture<small class="num" id="syncV"></small></span><button class="sw" role="switch" id="swSync" aria-label="Sync audio to picture"><i></i></button></div></div>`;
+  }, { label: 'Audio', refresh: paintTonPop });
+  $$('[data-out]').forEach(b => b.addEventListener('click', () => { S.audioOut = b.dataset.out; toast('Audio output · ' + AUDIO_OUT[S.audioOut]); closePop(false, true); render(); }));
+  bindSeg($('#segIn'), () => S.audioIn, v => { S.audioIn = v; });
+  bindSwitch($('#swSync'), v => { S.avsync = v; });
+  paintTonPop();
+}
+function paintTonPop() {
+  if (!$('#swSync')) return; const m = model();
+  paintSeg($('#segIn'), S.audioIn);
+  setSw('#swSync', S.avsync);
+  $('#syncV').textContent = S.avsync ? `Audio delayed by ${Math.round(m.neu)}${NN}ms` : 'Audio runs about 30 ms early';
+}
+$('#btnDetails').addEventListener('click', () => { S.details = !S.details; render(); });
+$('#btnShot').addEventListener('click', () => shot());
+function shot() { if (S.link !== 'signal' || S.first) { toast('No picture to capture.'); return; } if (APP) { cmd('screenshot'); toast('Screenshot · saved to ' + folderName(S.recFolder), { label: 'Show in Finder', fn: () => cmd('reveal', null) }); return; } toast('Screenshot · saved', { label: 'Show in Finder', fn: () => toast('Finder: Desktop/fg60_20261208.png') }); }
+const ob = $('#btnOrig');
+const origOn = () => { if (S.orig) return; setOrig(true); render(); };
+const origOff = () => { if (!S.orig) return; setOrig(false); if (APP) { render(); return; } if (!S.origMeasured) { S.origMeasured = true; toast('Original measured. Latency is now exact.'); } render(); };
+ob.addEventListener('pointerdown', e => { ob.setPointerCapture(e.pointerId); origOn(); });
+ob.addEventListener('pointerup', origOff); ob.addEventListener('pointercancel', origOff);
+ob.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); origOn(); } });
+ob.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); origOff(); } });
+$('#mbExtra').addEventListener('click', e => showMenuBar(e.currentTarget));
+function showMenuBar(anchor) {
+  openPopover(anchor, el => {
+    el.innerHTML = `<div class="mbp"><div class="mb-head"><b id="mbState"></b><button class="sbtn" id="mbRun"></button></div>
+      <div class="mb-mess num" id="mbMess"></div><div class="msep"></div>
+      <div class="mb-row"><span>Preset</span></div>
+      <div data-audit-group class="seg" id="mbSeg" role="radiogroup"><button role="radio" data-v="fluessig">Smooth</button><button role="radio" data-v="ausgewogen">Balanced</button><button role="radio" data-v="schnell">Responsive</button><span class="thumb"><i></i></span></div>
+      <div class="vrow"><button class="cbtn icon" id="mbMute" aria-label="Mute"></button><input type="range" id="mbVol" min="0" max="100" value="${S.volume}" aria-label="Volume"><span class="vol-v num" id="mbVolV"></span></div>
+      <div class="mb-row" style="margin-top:6px"><span>Performance overlay</span><button class="ilink" id="mbOv"></button></div>
+      <div class="msep"></div>
+      <button class="mi" id="mbRec" role="menuitem"><span class="mi-chk"></span><span class="mi-t" id="mbRecT">Start recording</span></button>
+      <button class="mi" id="mbOpen" role="menuitem"><span class="mi-chk"></span><span class="mi-t">Open VIctor</span></button>
+      <button class="mi" id="mbQuit" role="menuitem"><span class="mi-chk"></span><span class="mi-t">Quit VIctor</span></button></div>`;
+  }, { align: 'right', label: 'VIctor menu bar', noFocus: true, refresh: paintMenuBar });
+  $('#mbRun').addEventListener('click', act(toggleRun));
+  $('#mbSeg').addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (b) { applyPreset(b.dataset.v); render(); } });
+  $('#mbMute').addEventListener('click', act(toggleMute));
+  $('#mbVol').addEventListener('input', ev => { setVolume(+ev.target.value); render(); });
+  $('#mbOv').addEventListener('click', act(cycleOverlay));
+  $('#mbRec').addEventListener('click', act(toggleRec));
+  $('#mbOpen').addEventListener('click', () => closePop());
+  $('#mbQuit').addEventListener('click', () => { closePop(); toast('Quit is turned off in the prototype.'); });
+  paintMenuBar();
+}
+function paintMenuBar() {
+  if (!$('#mbState')) return;
+  const m = model();
+  $('#mbState').textContent = S.link !== 'signal' ? 'No source' : S.running ? 'VIctor is running' : 'VIctor is ready';
+  $('#mbRun').textContent = S.running ? 'Stop' : 'Start';
+  $('#mbMess').textContent = isLive() ? `${m.game} → ${m.out}${NN}fps · ${L.punkt == null ? 'follows the game' : Math.floor(L.punkt) + NN + '%'} · +${Math.round(L.plus)}${NN}ms · GPU ${Math.round(L.gpuFg)}/${Math.round(L.gpuAll)}${NN}%` : S.running && !S.first ? 'Waiting for a signal' : 'Output stopped';
+  paintSeg($('#mbSeg'), S.preset);
+  $('#mbMute').innerHTML = S.muted ? ICON.mute : ICON.spk;
+  const v = $('#mbVol'); v.value = S.volume; v.style.setProperty('--p', S.volume + '%');
+  $('#mbVolV').textContent = S.muted ? 'muted' : S.volume + NN + '%';
+  $('#mbOv').textContent = { aus: 'Off', kompakt: 'Compact', ausfuehrlich: 'Detailed' }[S.overlay];
+  $('#mbRecT').textContent = S.rec ? 'Stop recording' : 'Start recording';
+}
+
+/* ---------- Hinweisleiste ---------- */
+let hintKey = '';
+function hintFor(m) {
+  const rm = restMin(), th = APP && S.running ? S.thermal : '';
+  if (S.rec && rm != null && rm < 2) return { lvl: 'err', text: `Recording folder almost full — ${restText(rm)}.`, act: 'Stop recording' };
+  const heat = th === 'kritisch' ? { lvl: 'err', text: 'Your Mac is critically hot. VIctor is throttling.' } : th === 'heiss' ? { lvl: 'warn', text: 'Your Mac is running hot. The picture may stutter.' } : null;
+  if (!isLive()) return heat;
+  const low = APP ? Math.min(...rateList()) : evenRates(m.h)[0];
+  const fpsAct = S.mode === 'fg60' && S.fps > low, lowAct = `Lower to ${low}${NN}fps`;
+  const gpuTxt = L.gpuAll == null ? '' : `, GPU at ${Math.round(L.gpuAll)}${NN}%`;
+  if (verdict && verdict !== 'ruhig' && srcCard() && L.eingang != null && L.eingang < 59.5 && (L.punkt ?? 100) >= 98)
+    return { lvl: verdict === 'ueberlastet' ? 'err' : 'warn', text: `The card is sending too few frames — ${f1.format(L.eingang)} frames/s instead of 60.`, act: 'Show details' };
+  if (verdict === 'ueberlastet') return { lvl: 'err', text: `Output can’t keep up — ${Math.floor(L.punkt ?? 0)}${NN}% on time${gpuTxt}.`, act: fpsAct ? lowAct : APP ? 'Show details' : 'Open Activity Monitor' };
+  if (heat && heat.lvl === 'err') return heat;
+  if (verdict === 'knapp') return { lvl: 'warn', text: `Slight stutter — ${Math.floor(L.punkt ?? 0)}${NN}% on time.`, act: fpsAct ? lowAct : 'Show details' };
+  if (heat) return heat;
+  if (S.monitorGone) return { lvl: 'warn', text: `${monName()} not found. Output is in a window on the MacBook display.`, act: 'Choose another display' };
+  if (!m.vb) return { lvl: 'warn', text: 'Through macOS: timing is less precise, up to 1 frame more delay.', act: S.vollbild ? '' : 'Go fullscreen' };
+  if (APP ? (L.game ?? 0) >= 50 : S.menu) return { lvl: 'info', text: 'The game is already at 60 fps, so there’s little to generate.' };
+  return null;
+}
+$('#hintBtn').addEventListener('click', () => {
+  const a = $('#hintBtn').textContent;
+  if (a.startsWith('Lower to ')) lowerTo60();
+  else if (a === 'Show details') { S.details = true; render(); }
+  else if (a === 'Open Activity Monitor') toast('Activity Monitor opened (GPU History).');
+  else if (a === 'Choose another display') { const r = $('#monList .srow:not([disabled]):not([aria-checked="true"])') || $('#monList .srow'); r && r.focus(); toast('Pick a display in the sidebar.'); }
+  else if (a === 'Go fullscreen') { setFull(true); render(); }
+  else if (a === 'Stop recording') { if (S.rec) toggleRec(); render(); }
+});
+function paintHint(m) {
+  const h = hintFor(m); const wrap = $('#hintWrap');
+  if (!h) { wrap.classList.remove('show'); hintKey = ''; return; }
+  const key = h.lvl + h.act;
+  $('#hintT').textContent = h.text;
+  if (key !== hintKey) {
+    hintKey = key; $('#hint').className = 'hint ' + h.lvl;
+    $('#hintIc').innerHTML = ICON[h.lvl === 'err' ? 'err' : h.lvl === 'warn' ? 'warn' : 'info'];
+    const b = $('#hintBtn'); b.hidden = !h.act; b.textContent = h.act || '';
+  }
+  wrap.classList.add('show');
+}
+
+/* ---------- Vorschau-Zustände + Hintergrund ---------- */
+let pvKey = '';
+function enterAnim() { const pv = $('#pv'); pv.classList.add('enter'); requestAnimationFrame(() => requestAnimationFrame(() => pv.classList.remove('enter'))); }
+function paintPreview() {
+  const pv = $('#pv'), st = $('#pvState');
+  const sn = esc(srcName());
+  let key = S.first ? 'first' + S.first + (S.firstSearch ? 's' : '') : S.link + sn;
+  if (S.link === 'getrennt' && !APP) key += S.attempt;
+  st.classList.toggle('frozen', S.link === 'getrennt');
+  const dark = !!S.first || ['verbinden', 'keinSignal', 'keine', 'nofreigabe'].includes(S.link);
+  pv.classList.toggle('frozen', S.link === 'getrennt');
+  pv.classList.toggle('dark', dark);
+  $('#wbg').classList.toggle('off', dark);
+  $('#wbg').classList.toggle('dim', S.link === 'getrennt');
+  if (key === pvKey) return; pvKey = key;
+  let html = '';
+  if (S.first) html = firstRunHTML();
+  else if (S.link === 'verbinden') html = `<div class="ps-box"><span class="pulse-dot" aria-hidden="true"></span><h3>Connecting to ${sn}…</h3>${APP ? '<div class="ps-act"><button class="sbtn" data-a="cancel">Cancel</button><button class="sbtn" data-a="src">Choose another source</button></div>' : '<button class="sbtn" data-a="cancel">Cancel</button>'}</div>`;
+  else if (S.link === 'keinSignal') html = `<div class="ps-box"><h3>No picture from the PS5</h3><p>Is it switched on? Is HDCP turned off in the PS5 settings?</p><button class="sbtn" data-a="hdcp">How to turn off HDCP</button></div>`;
+  else if (S.link === 'getrennt') html = `<div class="ps-box"><span class="pulse-dot" aria-hidden="true"></span><h3>Connection lost — reconnecting…${APP ? '' : ` (attempt ${S.attempt})`}</h3><p>Your settings are kept. ${APP ? 'VIctor keeps trying.' : 'VIctor retries every 2 s.'}</p><button class="sbtn" data-a="src">Choose another source</button></div>`;
+  else if (S.link === 'keine') html = `<div class="ps-box"><h3>No source connected</h3><p>Pick a capture card or a window on the left.</p><button class="sbtn" data-a="src">Choose source</button></div>`;
+  else if (S.link === 'nofreigabe') html = `<div class="ps-box"><h3>VIctor needs camera access to see your card.</h3><p>Your capture card appears to macOS as a camera.</p><button class="sbtn" data-a="grant">Open System Settings</button></div>`;
+  setH(st, html); st.classList.toggle('show', !!html); // nur bei Änderung: Knöpfe behalten den Klick, Punkt pulsiert durch
+}
+$('#pvState').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'cancel') cancelConnect();
+  else if (a === 'hdcp') toast('On the PS5: Settings → System → HDMI → turn off “Enable HDCP”.');
+  else if (a === 'src') { const r = $('#srcList .srow:not([disabled]):not([aria-checked="true"])') || $('#srcList .srow:not([disabled])'); if (r) r.focus(); toast('Pick a source in the sidebar.'); }
+  else if (a === 'grant') { if (APP) cmd('openSettings', 'kamera'); else { toast('Camera access granted'); connect(); } }
+  else firstRunAction(a, b);
+  render();
+});
+function dots(n) { return `<span class="dots" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i === n ? 'on' : i < n ? 'done' : ''}"></i>`).join('')}</span>`; }
+function firstRunHTML() {
+  const n = S.first, head = `<div class="fs-step">${dots(n)}Step ${n} of 4</div>`;
+  if (n === 1) return `<div class="fs">${head}<h3>Welcome to VIctor</h3><p>VIctor turns 30 fps into fluid 60–120 fps. Your capture card appears to macOS as a camera, so VIctor needs camera access to see its picture.</p><div class="fs-act"><button class="linkbtn" data-a="later">Not now</button><span class="grow"></span><button class="sbtn prim" data-a="cam">Allow camera access</button></div></div>`;
+  if (n === 2) return `<div class="fs">${head}<h3>Card audio</h3><p>To play your card’s audio, VIctor needs microphone access. Nothing is recorded.</p><div class="fs-act"><button class="linkbtn" data-a="back">Back</button><button class="linkbtn" data-a="nomic">Continue without audio</button><span class="grow"></span><button class="sbtn prim" data-a="mic">Allow microphone</button></div></div>`;
+  if (n === 3) return S.firstSearch
+    ? `<div class="fs">${head}<h3>Finding your device</h3><div class="fs-found"><span class="pulse-dot"></span>Looking for capture cards…</div></div>`
+    : `<div class="fs">${head}<h3>Device found</h3><div class="fs-found num">${ICON.card}<span><b>Elgato 4K X</b> · 2560×1440 · 60 Hz · game at 30 fps</span></div><div class="fs-act"><button class="linkbtn" data-a="back">Back</button><span class="grow"></span><button class="sbtn prim" data-a="next">Continue</button></div></div>`;
+  const p = S.firstPick;
+  return `<div class="fs">${head}<h3>Output</h3>
+    <div class="fs-opt" role="radiogroup" aria-label="Display"><button role="radio" aria-checked="${p.mon === 'mi'}" data-a="mon" data-v="mi"><b>Mi Monitor · 180 Hz</b><small>max refresh</small></button><button role="radio" aria-checked="${p.mon === 'mbp'}" data-a="mon" data-v="mbp"><b>MacBook Pro Display</b><small>120 Hz</small></button></div>
+    <div class="fs-opt" role="radiogroup" aria-label="Preset"><button role="radio" aria-checked="${p.preset === 'fluessig'}" data-a="pre" data-v="fluessig"><b>Smooth</b></button><button role="radio" aria-checked="${p.preset === 'ausgewogen'}" data-a="pre" data-v="ausgewogen"><b>Balanced</b></button><button role="radio" aria-checked="${p.preset === 'schnell'}" data-a="pre" data-v="schnell"><b>Responsive</b></button></div>
+    <p style="font-size:12px">While you play, control VIctor from the menu bar on your other screen, or with shortcuts.</p>
+    <div class="fs-act"><button class="linkbtn" data-a="back">Back</button><span class="grow"></span><button class="sbtn prim" data-a="go">Start</button></div></div>`;
+}
+function firstRunAction(a, b) {
+  if (a === 'later') { S.first = 0; S.link = 'nofreigabe'; S.running = true; }
+  else if (a === 'cam') S.first = 2;
+  else if (a === 'mic' || a === 'nomic') { S.micDenied = a === 'nomic'; S.first = 3; S.firstSearch = true; setTimeout(() => { S.firstSearch = false; render(); }, 1200); }
+  else if (a === 'next') S.first = 4;
+  else if (a === 'back') { S.first = Math.max(1, S.first - 1); S.firstSearch = false; }
+  else if (a === 'mon') S.firstPick.mon = b.dataset.v;
+  else if (a === 'pre') S.firstPick.preset = b.dataset.v;
+  else if (a === 'go') {
+    S.first = 0; S.monitor = S.firstPick.mon; S.monitorGone = false; S.running = true;
+    applyPreset(S.firstPick.preset, true); connect();
+    toast(`VIctor is running · ${PRESETS[S.firstPick.preset].name} · ${MONITORS[S.monitor].name}`);
+  }
+  pvKey = '';
+}
+
+/* ---------- Hauptdarstellung ---------- */
+let stKey = '';
+function statusText(m) {
+  if (S.first) return { t: `Setup · step ${S.first} of 4`, d: 'off' };
+  const sn = srcName();
+  if (S.link === 'verbinden') return { t: `Connecting to ${sn}…`, d: 'off' };
+  if (S.link === 'keinSignal') return { t: `No signal · ${sn}`, d: 'warn' };
+  if (S.link === 'getrennt') return { t: APP ? 'Connection lost · reconnecting…' : `Connection lost · attempt ${S.attempt}`, d: 'err' };
+  if (S.link === 'keine') return { t: 'No source', d: 'off' };
+  if (S.link === 'nofreigabe') return { t: 'Camera access needed', d: 'warn' };
+  if (!S.running) return { t: `Ready · ${sn}`, d: 'off' };
+  const d = verdict === 'ueberlastet' ? 'err' : verdict === 'knapp' || !m.vb ? 'warn' : '';
+  if (S.orig || S.origLock) return { t: `Original · ${m.game}${NN}fps${S.origLock ? ' · locked (⇧V)' : ' · holding V'}`, d };
+  const way = m.vb ? 'Direct' : 'Through macOS';
+  if (m.mode === 'aus') return { t: `Running · Original · ${m.game}${NN}fps`, d };
+  if (m.mode === 'apple') return { t: `Running · Apple · ${m.game} → 60${NN}fps · ${way}`, d };
+  if (!m.even) return { t: `Running · VIctor · ${m.game} → ${m.out}${NN}fps · uneven on ${m.h}${NN}Hz`, d };
+  return { t: `Running · VIctor · ${m.game} → ${m.out}${NN}fps · ${way}`, d };
+}
+function render() {
+  const m = model(); const h = m.h; const live = isLive();
+  // Status (eine Quelle der Wahrheit)
+  const st = statusText(m); const sx = $('#stTxt');
+  if (st.t !== stKey) {
+    if (stKey && !kbAct && !reduceMQ.matches) { sx.classList.add('swap'); setTimeout(() => { sx.textContent = st.t; sx.classList.remove('swap'); }, 150); }
+    else sx.textContent = st.t;
+    stKey = st.t;
+  }
+  $('#stDot').className = st.d;
+  // Werkzeugleiste
+  const sb = $('#btnStart'); sb.disabled = !!S.first; sb.classList.toggle('stop', S.running);
+  const lab = S.running ? 'Stop' : 'Start';
+  const l = $('#startLab');
+  if (l.dataset.v !== lab) {
+    const swap = () => { l.textContent = lab; $('#startIc').innerHTML = S.running ? ICON.stop : ICON.play; l.classList.remove('swap'); };
+    if (l.dataset.v && !kbAct && !reduceMQ.matches) { l.classList.add('swap'); setTimeout(swap, 120); } else swap();
+    l.dataset.v = lab;
+  }
+  const rb = $('#btnRec'); rb.classList.toggle('recording', !!S.rec);
+  rb.disabled = !S.rec && (S.link !== 'signal' || !!S.first);
+  if (!S.rec) $('#recLab').textContent = 'Record';
+  rb.setAttribute('aria-label', S.rec ? 'Stop recording' : 'Start recording');
+  const mbx = $('#mbExtra'); mbx.classList.toggle('rec', !!S.rec); mbx.classList.toggle('warn', !S.rec && (verdict === 'knapp' || verdict === 'ueberlastet'));
+  setH($('#mbIcon'), S.link !== 'signal' ? '<circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/>' : S.running ? '<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none"/>' : '<circle cx="8" cy="8" r="5.5"/>');
+  // Voreinstellung
+  $('#tseg .eig').classList.toggle('show', !!S.custom);
+  paintSeg($('#tseg'), S.preset);
+  if (!paintSeg.tsegFix) { paintSeg.tsegFix = true; setTimeout(() => paintSeg($('#tseg'), S.preset), 320); }
+  // Seitenleiste: Quelle
+  const sigMap = { signal: ['', 'Signal'], verbinden: ['busy', 'Connecting…'], keinSignal: ['warn', 'No signal'], getrennt: ['err', 'Disconnected'], keine: ['', ''], nofreigabe: ['warn', 'No access'] };
+  $$('#srcList .srow').forEach(b => {
+    const on = b.dataset.src === S.src && S.link !== 'keine' && !S.first; b.setAttribute('aria-checked', on); b.tabIndex = on || (S.link === 'keine' && b === $('#srcList .srow:not([disabled])')) ? 0 : -1;
+    const sig = b.querySelector('.sig'); if (!sig) return;
+    if (on && !S.first) { const [c, t] = sigMap[S.link]; sig.className = 'sig ' + c; setH(sig, t ? `<i></i>${t}` : ''); } else { sig.className = 'sig'; setH(sig, ''); }
+  });
+  if (APP) $('#srcGame').textContent = S.link === 'signal' ? `Game at ${L.game == null ? '–' : Math.round(L.game)}${NN}fps · input\u00a0${L.eingang == null ? '–' : f1.format(L.eingang)}${NN}frames\u2060/\u2060s` : 'Game at –';
+  else $('#srcGame').textContent = S.link === 'signal' && !S.first ? `Game at ${m.game}${NN}fps · input\u00a0${f1.format(L.eingang)}${NN}frames\u2060/\u2060s` : S.first ? 'Setup in progress' : 'Game at –';
+  // Ausgabe
+  const me = monEff();
+  $$('#monList .srow').forEach(b => { const on = b.dataset.mon === me; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  if (!APP) { $('#monList .srow[data-mon="mi"]').disabled = S.monitorGone; $('#miSub').textContent = S.monitorGone ? 'not found' : '180 Hz · max refresh'; }
+  setSw('#swVoll', S.vollbild && (APP || !S.monitorGone), !APP && S.monitorGone);
+  const dir = $('#direkt');
+  if (!S.running) { dir.className = 'sline'; dir.textContent = 'Output stopped · display released'; }
+  else if (APP && AS && AS.display) { const d = AS.display; dir.className = d.direct ? 'sline' : 'sline warn'; dir.textContent = d.direct ? 'Direct to display — nothing in between' : 'Through macOS — ' + (d.why || (d.connected === false ? 'display not found' : !d.fullscreen ? 'windowed' : 'another window is on top')); }
+  else if (S.monitorGone) { dir.className = 'sline warn'; dir.textContent = 'Through macOS — window on the MacBook display'; }
+  else if (!S.vollbild) { dir.className = 'sline warn'; dir.textContent = 'Through macOS — windowed'; }
+  else { dir.className = 'sline'; dir.textContent = 'Direct to display — nothing in between'; }
+  // Aufnahme
+  if (APP) {
+    $('#dirName').textContent = folderName(S.recFolder); $('#btnDir').dataset.tip = S.recFolder || '';
+    const rm = restMin(), ri = $('#recInfo'), where = folderWhere(S.recFolder).replace(/^Drive /, '');
+    ri.textContent = S.recFolder && rm != null ? `${where} · ${restText(rm)}` : where;
+    ri.className = 'ss num' + (rm == null || !S.recFolder ? '' : S.rec && rm < 2 ? ' err' : rm < 10 ? ' warn' : '');
+    const lt = $('#liveT'), rs = AS && AS.runSeconds; lt.hidden = !(S.running && rs > 0); if (!lt.hidden) lt.textContent = fmtTime(rs);
+    const mk = $('#btnMark'); mk.hidden = !S.dev;
+    if (S.dev && !mk.classList.contains('done')) $('#markSub').textContent = 'last 10 s' + (S.marks > 0 ? ` · ${S.marks} today` : '');
+  }
+  else $('#dirName').textContent = DIRS[S.dir].name;
+  // Vorschau + Vorschauleiste
+  paintPreview();
+  $('#live').classList.toggle('off', !live);
+  $('#liveLab').textContent = live ? 'Live' : S.link !== 'signal' || S.first ? 'No picture' : 'Original';
+  setH($('#pvRes'), live ? `<b>${gameD(m)} → ${outD(m)}</b>${NN}fps` : S.link === 'signal' && !S.first ? `<b>${gameD(m)}</b>${NN}fps` : '');
+  $('#btnOrig').classList.toggle('held', S.orig || S.origLock);
+  $('#btnOrig').disabled = !live && !S.orig;
+  $('#btnShot').disabled = S.link !== 'signal' || !!S.first;
+  // Ton
+  const tonOk = srcAudio() && !S.micDenied;
+  $('#capTon').classList.toggle('off', !tonOk);
+  const tn = $('#tonNote');
+  if (!srcAudio()) { tn.hidden = false; tn.textContent = S.src == null ? 'No audio' : 'Source has no audio'; }
+  else if (S.micDenied) { tn.hidden = false; if (!$('#grantMic')) { tn.innerHTML = 'No audio · <button class="ilink" id="grantMic">Allow</button>'; $('#grantMic').onclick = () => { if (APP) { cmd('openSettings', 'mikrofon'); return; } S.micDenied = false; toast('Microphone access granted'); render(); }; } }
+  else tn.hidden = true;
+  $('#meter').hidden = !tonOk;
+  setH($('#btnMute'), S.muted ? ICON.mute : ICON.spk);
+  $('#btnMute').setAttribute('aria-pressed', S.muted); $('#btnMute').dataset.tip = S.muted ? 'Unmute · 0' : 'Mute · 0';
+  const vol = $('#vol'); if (document.activeElement !== vol) vol.value = S.volume; vol.style.setProperty('--p', S.volume + '%');
+  vol.setAttribute('aria-valuetext', `Volume ${S.volume} %`);
+  $('#volV').textContent = S.muted ? 'muted' : S.volume + NN + '%';
+  $('#capTon').classList.toggle('muted', S.muted); $('#meter').classList.toggle('muted', S.muted);
+  $('#aOutShort').textContent = APP ? (S.audioOut ? outName(S.audioOut) : 'System') : { system: 'System', mi: 'Monitor', airpods: 'AirPods' }[S.audioOut];
+  $('#btnTon').dataset.tip = APP ? 'Audio output · ' + outName(S.audioOut) : 'Output, input, audio sync';
+  paintHint(m);
+  // Inspektor
+  paintSeg($('#segMode'), S.mode);
+  $('#modeHint').textContent = MODE_HINT[S.mode];
+  buildFpsSeg();
+  paintSeg($('#segFps'), S.mode === 'fg60' ? S.fps : S.mode === 'apple' ? 60 : null, { disabled: S.mode !== 'fg60' });
+  const fh = $('#fpsHint');
+  setH(fh, S.mode === 'apple' ? 'Apple always generates 60 fps.' : S.mode === 'aus' ? `Original: matches the game (${m.game}${NN}fps).` : Number.isInteger(h / S.fps) ? `In sync with ${h}${NN}Hz` : `<span class="warnc">Uneven on ${h}${NN}Hz</span>`);
+  paintSeg($('#segLag'), [58, 66, 83].includes(S.lag) ? S.lag : null, { disabled: S.mode !== 'fg60' });
+  $('#lagHint').textContent = S.mode !== 'fg60' ? 'Only with VIctor.' : LAG_HINT[S.lag] || `Fine-tuned: ${S.lag}${NN}ms.`;
+  $('#fineLag').classList.toggle('show', S.erweitert);
+  const lf = $('#lagFine'); lf.value = LAG_STEPS.indexOf(S.lag); lf.style.setProperty('--p', (LAG_STEPS.indexOf(S.lag) / 9 * 100) + '%'); lf.disabled = S.mode !== 'fg60';
+  lf.setAttribute('aria-valuetext', `${S.lag} ms`);
+  $('#fineV').textContent = `${S.lag + 5}${NN}ms`;
+  setSw('#swProt', S.protect); setSw('#swHud', S.hud && S.protect, !S.protect);
+  $('#rowHud').classList.toggle('dis', !S.protect);
+  setSw('#swErw', S.erweitert); $('#erwBox').classList.toggle('show', S.erweitert);
+  setSw('#swAll', S.allRates);
+  paintSeg($('#segOv'), S.overlay);
+  $('#cornerRow').classList.toggle('dis', S.overlay === 'aus');
+  paintSeg($('#corner'), S.corner, { disabled: S.overlay === 'aus' });
+  const pv = presetValues(S.base);
+  $$('.reset').forEach(b => {
+    const k = b.dataset.reset;
+    const diff = k === 'bild' ? (S.protect !== pv.protect || S.hud !== pv.hud) : S[k] !== pv[k];
+    b.classList.toggle('show', S.preset === 'eigene' && diff);
+    b.dataset.tip = `Reset to ${PRESETS[S.base].name}`;
+  });
+  // Leistung
+  $('#btnDetails').textContent = S.details ? 'History' : 'Details';
+  $('#btnDetails').setAttribute('aria-expanded', S.details);
+  $('#pswap').classList.toggle('details', S.details); $('#det').setAttribute('aria-hidden', !S.details);
+  paintLive();
+  if (openPop && openPop.refresh) openPop.refresh();
+}
+
+/* ---------- Live-Zahlen ---------- */
+const EMA = {};
+const ema = (k, v) => (v == null ? (EMA[k] = null) : (EMA[k] = EMA[k] == null || Math.abs(v - EMA[k]) > 4 ? v : EMA[k] + 0.2 * (v - EMA[k])));
+function paintLive() {
+  const m = model(); const live = isLive();
+  const vd = $('#verdict');
+  vd.className = 'verdict ' + (live && verdict === 'knapp' ? 'warn' : live && verdict === 'ueberlastet' ? 'err' : '');
+  vd.textContent = !live ? (S.running ? '' : 'Output stopped') : verdict === 'ueberlastet' ? 'overloaded' : verdict === 'knapp' ? 'tight' : 'steady';
+  R.vGame.set(S.link === 'signal' && !S.first ? String(gameD(m)) : '–');
+  R.vOut.set(live ? String(outD(m)) : '–');
+  $('#vHz').textContent = `${m.h}${NN}Hz · ${live ? (m.even ? 'even pacing' : 'uneven pacing') : 'display idle'}`;
+  const p = ema('punkt', L.punkt);
+  if (!live) { R.vPunkt.set('–'); $('#mPunkt').textContent = ''; $('#vPunktBox').classList.add('na'); }
+  else if (p == null) { R.vPunkt.set('–'); $('#mPunkt').textContent = 'follows the game'; $('#vPunktBox').classList.add('na'); }
+  else { $('#vPunktBox').classList.remove('na'); R.vPunkt.set(String(Math.floor(p))); $('#mPunkt').textContent = p < 90 ? 'overloaded' : p < 98 ? 'tight' : 'running smooth'; }
+  const v = ema('verz', L.plus);
+  if (!live || v == null) { R.vVerz.set('–'); $('#vVerzCa').textContent = ''; $('#vVerzBox').classList.add('na'); $('#mVerz').textContent = ''; }
+  else { $('#vVerzBox').classList.remove('na'); R.vVerz.set('+' + Math.max(0, Math.round(v))); $('#vVerzCa').textContent = S.origMeasured ? '' : '≈'; $('#mVerz').textContent = m.mode === 'aus' ? 'original' : 'vs. original'; }
+  const gf = L.gpuFg, ga = L.gpuAll;
+  R.vGpuFg.set(gf == null ? '–' : String(Math.round(gf)));
+  R.vGpuAll.set(ga == null ? '–' : String(Math.round(ga)));
+  const mg = $('#mGpu'); mg.textContent = ga == null ? '' : ga >= 85 ? 'maxed out' : 'headroom to spare'; mg.style.color = ga >= 85 ? 'var(--error)' : '';
+  setX($('#sFg'), clamp(gf || 0, 0, 100) / 100); setX($('#sAll'), clamp(ga || 0, 0, 100) / 100);
+  $('#ftCap').textContent = live ? (L.punkt == null ? 'follows the game' : `Target ${f1.format(1000 / m.out)}${NN}ms · late ${f1.format(Math.max(0, 100 - L.punkt))}${NN}%`) : 'paused';
+  if (S.details) {
+    const ms = x => x == null ? '–' : `${f2.format(x)}${NN}ms`;
+    if (APP) { // GPU je Stufe gemessen (state.m.stages); Apple-Modell liefert die App nicht
+      $('#dErf').textContent = ms(L.erf); $('#dBew').textContent = ms(L.bew); $('#dApple').textContent = '–';
+      $('#dZw').textContent = ms(L.zw); $('#dAnz').textContent = ms(L.anz); $('#dLost').textContent = L.lost ?? 0;
+    } else {
+      $('#dErf').textContent = ms(0.30); $('#dBew').textContent = ms(L.bew); $('#dApple').textContent = `${f1.format(L.apple)}${NN}ms`;
+      $('#dZw').textContent = ms(m.mode === 'fg60' ? L.zw : 0.30); $('#dAnz').textContent = ms(m.anz);
+    }
+    const arb = m.mode !== 'fg60' ? null : APP ? (L.bew == null ? null : (L.erf ?? 0) + L.bew + (outD(m) / Math.max(1, gameD(m))) * ((L.zw ?? 0) + (L.anz ?? 0))) : 0.30 + L.bew + (m.out / m.game) * (L.zw + m.anz);
+    setX($('#dArbBar'), arb == null ? 0 : clamp(arb / 33.3, 0, 1));
+    setH($('#dArb'), arb == null ? 'Only with VIctor.' : `<b>${f1.format(arb)}</b> of 33.3${NN}ms · ${Math.round(33.3 - arb)}${NN}ms headroom`);
+    if (APP) { // Verzögerungsweg aus Messung: Bewegung bereit (motion), Warten (lag), Rest bis „Neues Bild nach“ (used)
+      m.neu = L.used ?? m.neu; m.wegBew = m.mode === 'aus' ? 0 : (L.bereit ?? m.wegBew); m.wegAnz = Math.max(0, m.neu - m.wegBew - m.wegWart);
+    }
+    const way = $('#dWay').children; [40, m.wegBew, m.wegWart, m.wegAnz].forEach((x, i) => { way[i].style.flexGrow = Math.max(0.001, x); way[i].style.display = x > 0.5 ? '' : 'none'; });
+    way[1].textContent = `Flow ${Math.round(m.wegBew)}`; way[2].textContent = `Wait ${Math.round(m.wegWart)}`; way[3].textContent = `Display ${Math.round(m.wegAnz)}`;
+    setH($('#dWaySum'), `Inside the Mac <b>${Math.round(m.neu)}${NN}ms</b> · with card ≈ ${Math.round(m.neu + 40)}${NN}ms`);
+    setH($('#dMoment'), `Showing <b>${m.moment}${NN}ms</b> ago · ${f1.format(m.voraus).replace('.0', '')}${NN}% predicted`);
+    const k = m.h / m.out;
+    setH($('#dTakt'), m.mode === 'aus' ? `Cadence follows the game` : m.even ? `${m.out}${NN}fps: each frame ${k} ${k === 1 ? 'refresh' : 'refreshes'}` : `${m.out}${NN}fps: alternating ${Math.floor(k)} and ${Math.ceil(k)} refreshes`);
+    setH($('#dBereit'), L.bereit == null ? 'Motion ready –' : `Motion ready after <b>${f1.format(L.bereit)}${NN}ms</b>`);
+    setH($('#dLate'), live && L.punkt != null ? `Shown late <b>${f1.format(100 - L.punkt)}${NN}%</b>` : 'Shown late –');
+    setH($('#dIn'), S.link === 'signal' && L.eingang != null ? `Input <b>${f1.format(L.eingang)}</b> frames/s` : 'Input –');
+  }
+}
+
+/* ---------- Tastatur ---------- */
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey) return;
+  if ((e.key === 'b' || e.key === 'B') && !e.altKey && !e.shiftKey && APP && S.dev && !isTextField(document.activeElement)) { e.preventDefault(); if (!e.repeat) markNow(); return; }
+  if (openPop) {
+    if (e.key === 'Escape') { e.preventDefault(); closePop(false, true); return; }
+    if (['ArrowDown', 'ArrowUp'].includes(e.key) && openPop.el.querySelector('.mi')) {
+      e.preventDefault(); const items = $$('.mi:not([disabled])', openPop.el); const i = items.indexOf(document.activeElement);
+      (items[clamp(i + (e.key === 'ArrowDown' ? 1 : -1), 0, items.length - 1)] || items[0]).focus(); return;
+    }
+    if (openPop.el.contains(document.activeElement)) return;
+  }
+  const tag = document.activeElement && document.activeElement.tagName;
+  const onCtl = tag === 'INPUT' || (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter'));
+  const k = e.key;
+  if (k === 'Escape') { if (S.details) { S.details = false; render(); return; } if (S.vollbild) { setFull(false); toast('Fullscreen · off'); render(); } return; }
+  if (onCtl) return;
+  if (k === 'v' || k === 'V') {
+    if (e.shiftKey) { if (!e.repeat) { if (APP) { setOrig(!S.orig); render(); e.preventDefault(); return; } S.origLock = !S.origLock; toast(S.origLock ? 'Original · locked' : 'Frame generation · back on'); render(); } }
+    else if (!e.repeat) origOn();
+    e.preventDefault(); return;
+  }
+  kbFlash();
+  let handled = true;
+  if (k === ' ') toggleRun();
+  else if (k === '1') applyPreset('fluessig');
+  else if (k === '2') applyPreset('ausgewogen');
+  else if (k === '3') applyPreset('schnell');
+  else if (k === '[' || k === ']') { if (S.mode === 'fg60') { const l = rateList(); const i = l.indexOf(S.fps); const n = l[clamp(i + (k === ']' ? 1 : -1), 0, l.length - 1)]; if (n !== S.fps) { setFps(n); toast(`Frame rate · ${n}${NN}fps`); } } }
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (S.mode === 'fg60') { const st = [58, 66, 83]; let i = st.indexOf(S.lag); if (i < 0) i = S.lag < 66 ? 0 : 1; const n = st[clamp(i + (k === 'ArrowRight' ? 1 : -1), 0, 2)]; if (n !== S.lag) { setLag(n); toast(`Response · ${LAG_NAME[n]} (${n}${NN}ms)`); } } }
+  else if (k === 'm' || k === 'M') setMode(S.mode === 'fg60' ? 'apple' : 'fg60');
+  else if (k === 'h' || k === 'H') cycleOverlay();
+  else if (k === 'ArrowUp') setVolume(S.volume + 10, true);
+  else if (k === 'ArrowDown') setVolume(S.volume - 10, true);
+  else if (k === '0') toggleMute();
+  else if (k === 'r' || k === 'R') toggleRec();
+  else if ((k === 's' || k === 'S') && e.shiftKey) shot();
+  else if (k === 'f' || k === 'F') { if (APP || !S.monitorGone) { setFull(!S.vollbild); toast(S.vollbild ? 'Fullscreen · on' : 'Fullscreen · off'); } }
+  else if (k === '?') showKeys($('#btnKeys'));
+  else handled = false;
+  if (handled) { e.preventDefault(); render(); }
+});
+document.addEventListener('keyup', e => { if ((e.key === 'v' || e.key === 'V') && S.orig) origOff(); });
+
+/* ---------- Demo-Leiste ---------- */
+let hdmiOut = false, usbOut = false;
+$('#dHdmi').addEventListener('click', e => { hdmiOut = !hdmiOut; e.currentTarget.textContent = hdmiOut ? 'Plug in HDMI' : 'Unplug HDMI'; e.currentTarget.setAttribute('aria-pressed', hdmiOut); hdmi(hdmiOut); });
+$('#dUsb').addEventListener('click', e => { usbOut = !usbOut; e.currentTarget.textContent = usbOut ? 'Connect USB' : 'Disconnect USB'; e.currentTarget.setAttribute('aria-pressed', usbOut); usb(usbOut); });
+$('#dLoad').addEventListener('click', e => {
+  S.load = (S.load + 1) % 3;
+  e.currentTarget.textContent = ['Background load', 'Overload', 'Load off'][S.load];
+  e.currentTarget.setAttribute('aria-pressed', S.load > 0);
+  sample(true); toast(['Background load · off', 'Background load · another app is using the GPU (+30 %)', 'Overload · GPU total at 88 %'][S.load]); render();
+});
+$('#dMenu').addEventListener('click', e => { S.menu = !S.menu; e.currentTarget.setAttribute('aria-pressed', S.menu); render(); });
+function dMonBtn() { $('#dMon').textContent = S.monitorGone ? 'Connect display' : 'Unplug display'; $('#dMon').setAttribute('aria-pressed', S.monitorGone); }
+$('#dMon').addEventListener('click', () => {
+  if (!S.monitorGone) { S.monitorGone = true; reflowRates(false); toast('Mi Monitor not found. Output moved to a window on the MacBook display.'); }
+  else { S.monitorGone = false; reflowRates(false); toast('Mi Monitor is back. Output returns to fullscreen.'); }
+  dMonBtn(); render();
+});
+$('#dFirst').addEventListener('click', () => { S.first = 1; S.running = false; if (S.rec) toggleRec(); pvKey = ''; render(); });
+
+/* ===================================================================
+   APP-BRÜCKE (ui/app/BRIDGE.md): Zustand → Anzeige, Listen, Theme-Wahl, Live-Vorschau + Tönung
+   =================================================================== */
+ICON.theme = '<svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor" stroke="none"/></svg>';
+$('#btnThemeSel .si').innerHTML = ICON.theme;
+ICON.file = '<svg class="i" viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5h3.5M6.6 8.2v3.6l3-1.8z"/></svg>';
+const KIND = { karte: ['card', 'Capture card'], fenster: ['win', 'Window, no audio'], demo: ['file', 'Demo'], wiedergabe: ['file', 'Recording'] };
+const gameD = m => APP && L.game != null ? Math.round(L.game) : m.game;   // gemessen (App) statt Soll
+const outD = m => APP && L.out != null && L.out > 0 ? Math.round(L.out) : m.out;
+const folderName = p => (p || '').split('/').filter(Boolean).slice(-2).join('/') || 'Choose folder…';
+const folderWhere = p => { const a = (p || '').split('/').filter(Boolean); return a[0] === 'Volumes' && a[1] ? 'Drive ' + a[1] : a.length ? 'Mac' : 'no folder yet'; };
+const outName = uid => { const o = ((AS && AS.audio && AS.audio.outs) || []).find(x => x.uid === uid); return o ? o.name : uid ? uid : 'System default'; };
+const LINK = { keine: 'keine', verbinden: 'verbinden', signal: 'signal', 'kein-signal': 'keinSignal', getrennt: 'getrennt' };
+const num = v => typeof v === 'number' && isFinite(v) ? v : null;
+function keep(k, v) { // optimistischer Wert hat Vorrang, bis die App ihn bestätigt oder 0,7 s um sind
+  const p = PEND[k];
+  if (!p) return v;
+  if (p.v === v || performance.now() > p.until) { delete PEND[k]; return v; }
+  return p.v;
+}
+function fromApp(st) {
+  if (!st) return;
+  AS = st; const now = performance.now();
+  S.running = keep('running', !!st.running);
+  S.mode = keep('mode', st.mode || 'fg60'); S.fps = keep('fps', st.fps); S.lag = keep('lag', st.lag);
+  S.protect = keep('protect', !!st.protect); S.hud = S.protect;
+  S.overlay = keep('overlay', st.overlay || 'aus');
+  S.orig = keep('original', !!st.original); S.origLock = false;
+  if (Array.isArray(st.lagSteps) && st.lagSteps.length) LAG_STEPS.splice(0, LAG_STEPS.length, ...st.lagSteps);
+  // Quelle (Liste + aktuelle), Freigaben
+  const src = st.source && st.source.id ? st.source : null;   // 'keine': Quelle mit leerer id = keine
+  for (const k in SOURCES) delete SOURCES[k];
+  for (const x of st.sources || []) SOURCES[x.id] = { name: x.name, kind: x.kind, audio: x.kind === 'karte', off: x.available === false };
+  if (src) SOURCES[src.id] = Object.assign(SOURCES[src.id] || {}, { name: src.name, kind: src.kind, audio: !!src.audio, format: src.format, off: false });
+  const wanted = keep('source', src ? src.id : null);
+  S.src = wanted;
+  S.link = fg60App.cameraBlocked(st) ? 'nofreigabe' : !src ? 'keine' : wanted !== src.id ? 'verbinden' : (LINK[src.state] || 'keine');
+  S.micDenied = !!(st.perm && st.perm.mic === false);
+  // Ausgabe
+  const d = st.display || {};
+  for (const k in MONITORS) delete MONITORS[k];
+  for (const x of st.displays || []) MONITORS[x.id] = { name: x.name, hz: x.hz, main: !!x.main };
+  if (d.id != null && !MONITORS[d.id]) MONITORS[d.id] = { name: d.name, hz: d.hz, gone: true };
+  S.monitor = keep('display', d.id); S.vollbild = keep('fullscreen', d.fullscreen !== false); S.monitorGone = d.connected === false;
+  // Ton
+  const a = st.audio || {};
+  if (document.activeElement !== $('#vol')) S.volume = keep('volume', Math.round(a.volume ?? S.volume));
+  S.muted = keep('muted', !!a.muted); S.audioOut = keep('audioOut', a.out ?? '');
+  // Aufnahme (Sekunden laufen zwischen zwei Zuständen weich weiter)
+  const recOn = keep('rec', !!st.rec);
+  if (st.rec) S.rec = { sec: st.rec.seconds || 0, bytes: st.rec.bytes || 0, path: st.rec.path || '', at: now, live: true };
+  else if (recOn) S.rec = S.rec || { sec: 0, bytes: 0, path: '', at: now, live: true };
+  else S.rec = null;
+  S.recFolder = st.recFolder || '';
+  S.recFreeGB = num(st.recFreeGB); S.thermal = st.thermal || 'normal'; S.dev = !!st.dev; S.marks = st.marks | 0;
+  // Messwerte
+  const m = st.m || {}, sg = m.stages || {};
+  L.punkt = num(m.punkt); L.plus = num(m.plus); L.gpuFg = num(m.gpuF); L.gpuAll = num(m.gpuG);
+  L.erf = num(sg.erfassung); L.bew = num(sg.bewegung); L.zw = num(sg.zwischenbild); L.anz = num(sg.anzeige);
+  L.bereit = num(m.motion); L.eingang = num(m.capture); L.game = num(m.game); L.out = num(m.out); L.used = num(m.used); L.lost = num(m.lost) ?? 0;
+  // Frame-Zeit: Abstände seit dem letzten Zustand an die Spur hängen (gezeichnet 300 ms verzögert → kein Ruck)
+  const fr = Array.isArray(m.frames) ? m.frames.filter(x => num(x) != null && x > 0) : [];
+  if (fr.length) {
+    const sum = fr.reduce((s, x) => s + x, 0);
+    if (FT.simT < now - 1000 || FT.simT > now + 250) FT.simT = now - sum;
+    const mm = model(), tick = 1000 / mm.h, lo = Math.floor(mm.h / mm.out) * tick, hi = Math.ceil(mm.h / mm.out) * tick;
+    for (const dt of fr) { FT.simT += dt; FT.frames.push({ t: FT.simT, dt, late: mm.mode !== 'aus' && (dt > hi + 1.5 || dt < lo - 1.5) }); }
+  }
+  if (st.stand) { $('#standFoot').textContent = 'Build ' + (st.stand.name || '–'); $('#standNote').textContent = st.stand.note || '–'; }
+  settle(); updateVerdict();
+  buildLists(); render(); wakeLoop();
+}
+let srcKey = '', monKey = '';
+function buildLists() {
+  if (!AS) return;
+  const srcs = Object.entries(SOURCES);
+  const k1 = JSON.stringify(srcs.map(([id, x]) => [id, x.name, x.kind, x.off, id === S.src ? x.format : '']));
+  if (k1 !== srcKey) {
+    srcKey = k1;
+    $('#srcList').innerHTML = srcs.map(([id, x]) => {
+      const [ic, kl] = KIND[x.kind] || KIND.karte;
+      const sub = x.off ? 'not connected' : id === S.src && x.format ? x.format : kl;
+      return `<button class="srow" role="radio" data-src="${esc(id)}"${x.off ? ' disabled' : ''}><span class="si">${ICON[ic]}</span><span class="st"><span class="sn">${esc(x.name)}</span><span class="ss num">${esc(sub)}</span></span><span class="sig"></span></button>`;
+    }).join('') || '<div class="sline">No source found. Connect a capture card over USB-C.</div>';
+  }
+  const mons = Object.entries(MONITORS), top = Math.max(0, ...mons.map(([, x]) => x.hz || 0));
+  const k2 = JSON.stringify(mons.map(([id, x]) => [id, x.name, x.hz, x.main, x.gone]));
+  if (k2 !== monKey) {
+    monKey = k2;
+    $('#monList').innerHTML = mons.map(([id, x]) => {
+      const ic = /macbook|built-in|integriert|eingebaut/i.test(x.name || '') ? 'laptop' : 'mon';
+      const sub = x.gone ? 'not found' : `${x.hz}${NN}Hz` + (mons.length > 1 && x.hz === top ? ' · max refresh' : '') + (x.main ? ' · main display' : '');
+      return `<button class="srow" role="radio" data-mon="${esc(id)}"${x.gone ? ' disabled' : ''}><span class="si">${ICON[ic]}</span><span class="st"><span class="sn">${esc(x.name)}</span><span class="ss num">${esc(sub)}</span></span></button>`;
+    }).join('');
+  }
+}
+/* Theme-Wahl: Seitenleiste unten, Liste = state.themes */
+function themeList() { return APP && AS && AS.themes && AS.themes.length ? AS.themes : [{ id: 'v10-glas', name: 'Liquid Glass' }]; }
+function themeCur() { return APP && AS && AS.theme ? AS.theme : 'v10-glas'; }
+function paintTheme() { const t = themeList().find(x => x.id === themeCur()); $('#themeName').textContent = t ? t.name : 'Liquid Glass'; }
+$('#btnThemeSel').addEventListener('click', e => menu(e.currentTarget, [{ title: 'Appearance', items: themeList().map(t => ({ id: t.id, label: esc(t.name), on: t.id === themeCur() })) }],
+  id => { if (id === themeCur()) return; if (APP) fg60App.send('theme', id); else toast('Switching appearance works in the app.'); }, { width: 240, above: true }));
+/* Live-Vorschau (Canvas der Brücke) und Hintergrund-Tönung daraus. GPU-sparsam, weil das Spielbild sich die GPU teilt:
+   die Tönung wird 1×/s neu gerechnet (angehalten, solange die App pausiert),
+   und zwar in JS auf 64×36 (Unschärfe wie CSS blur(48px) aufs Fenster, dazu saturate 1,5 / brightness ,8; < 1 ms).
+   Gezeigt wird sie als ruhende Bitmap ohne CSS-Filter; die neue Ebene blendet über der alten ein (nur opacity). */
+let liveCv = null;
+const TINT = { box: null, lay: [], cur: -1, src: null, sg: null, mid: null, mg: null, fresh: true, last: -1e9 };
+function glowSet(v) { // Debug-Regler: 0 = nur dunkel, 100 = Tönung ohne Abdunklung; bleibt gespeichert
+  v = Math.max(0, Math.min(100, Math.round(+v))); if (!isFinite(v)) v = 30;
+  document.documentElement.style.setProperty('--scrim', (1 - v / 100).toFixed(2));
+  const r = $('#glowDbg'); r.value = v; r.style.setProperty('--p', v + '%'); $('#glowV').textContent = v + ' %';
+  try { localStorage.setItem('fg60.glow2', v); } catch (e) {}
+}
+$('#glowDbg').addEventListener('input', e => glowSet(e.target.value));
+glowSet((() => { try { return localStorage.getItem('fg60.glow2') ?? 30; } catch (e) { return 30; } })());
+function initTint() {
+  const box = document.createElement('div'); box.className = 'tintbox'; $('#wbg').appendChild(box);
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  TINT.lay = [mk(64, 36), mk(64, 36)]; TINT.lay.forEach(c => box.appendChild(c));
+  Object.assign(TINT, { box, src: mk(64, 36), mid: mk(192, 108) });
+  TINT.sg = TINT.src.getContext('2d', { willReadFrequently: true }); TINT.mg = TINT.mid.getContext('2d');
+  TINT.sg.imageSmoothingQuality = TINT.mg.imageSmoothingQuality = 'high';
+  setInterval(tintTick, 250);
+}
+function tintTick() {
+  if (!liveCv || document.hidden || TINT.busy) return;
+  const running = !!(AS && AS.running), pv = liveCv.style.opacity === '1' && liveCv.width > 8;
+  // Ausgabe liegt angedockt über der Vorschau (preview.jpg 204): Tönung holt sich ihr Bild selbst (tint.jpg)
+  const live = (pv || APP && running) && (S.link === 'signal' || S.link === 'getrennt');
+  TINT.box.classList.toggle('on', live || (!TINT.fresh && S.link === 'getrennt'));
+  if (!live) return;
+  const now = performance.now();
+  if (!TINT.fresh && (AS && AS.paused || now - TINT.last < 1000)) return; // 1×/s (≈17 ms CPU in der App, <1 ms hier); eingefroren: bleibt stehen
+  TINT.last = now;
+  if (pv) return bakeTint(liveCv);
+  TINT.busy = true;
+  fetch('fg60://app/tint.jpg?n=' + now, { cache: 'no-store' }).then(r => r.status === 200 ? r.blob().then(createImageBitmap) : null)
+    .then(b => { if (b) { bakeTint(b); b.close(); } }).catch(() => {}).finally(() => { TINT.busy = false; });
+}
+function bakeTint(src) {
+  TINT.mg.drawImage(src, 0, 0, 192, 108);
+  TINT.sg.globalAlpha = TINT.fresh ? 1 : 0.6; TINT.sg.drawImage(TINT.mid, 0, 0, 64, 36); TINT.fresh = false;
+  const W = 64, H = 36, img = TINT.sg.getImageData(0, 0, W, H), d = img.data;
+  // CSS-Unschärfe 48 px gilt nach dem Aufziehen (object-fit: cover) → im 64×36-Bild entsprechend kleiner
+  const wb = $('#wbg').getBoundingClientRect(), sig = 48 / Math.max(wb.width / W, wb.height / H, 1);
+  const r = Math.ceil(sig * 3), k = []; let ks = 0;
+  for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sig * sig)); k.push(v); ks += v; }
+  const t = new Float32Array(W * H * 3), u = new Float32Array(W * H * 3), cl = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : v;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let a = 0, b = 0, c = 0; for (let i = -r; i <= r; i++) { const o = (y * W + cl(x + i, W)) * 4, w = k[i + r]; a += d[o] * w; b += d[o + 1] * w; c += d[o + 2] * w; } const o = (y * W + x) * 3; t[o] = a / ks; t[o + 1] = b / ks; t[o + 2] = c / ks; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let a = 0, b = 0, c = 0; for (let i = -r; i <= r; i++) { const o = (cl(y + i, H) * W + x) * 3, w = k[i + r]; a += t[o] * w; b += t[o + 1] * w; c += t[o + 2] * w; } const o = (y * W + x) * 3; u[o] = a / ks; u[o + 1] = b / ks; u[o + 2] = c / ks; }
+  const sa = 1.5, br = 0.8; // Farbmatrix wie CSS saturate(1.5) brightness(.8)
+  for (let i = 0, j = 0; i < d.length; i += 4, j += 3) {
+    const R = u[j], G = u[j + 1], B = u[j + 2];
+    d[i] = br * ((0.213 + 0.787 * sa) * R + (0.715 - 0.715 * sa) * G + (0.072 - 0.072 * sa) * B);
+    d[i + 1] = br * ((0.213 - 0.213 * sa) * R + (0.715 + 0.285 * sa) * G + (0.072 - 0.072 * sa) * B);
+    d[i + 2] = br * ((0.213 - 0.213 * sa) * R + (0.715 - 0.715 * sa) * G + (0.072 + 0.928 * sa) * B);
+    d[i + 3] = 255;
+  }
+  const nx = TINT.cur < 0 ? 0 : 1 - TINT.cur, nc = TINT.lay[nx], oc = TINT.lay[1 - nx];
+  nc.getContext('2d').putImageData(img, 0, 0);
+  nc.style.zIndex = 2; oc.style.zIndex = 1; nc.classList.add('in');
+  if (TINT.cur >= 0) setTimeout(() => { if (TINT.cur === nx) oc.classList.remove('in'); }, 850); // alte Ebene erst unter der deckenden neuen ausblenden
+  TINT.cur = nx;
+}
+
+/* ---------- Schleifen ---------- */
+let recPaintT = -1e9, meterKey = '', lastRaf = performance.now(), slow = 0, gpuSlow = 0, audT = 0, pvSwap = performance.now(), pvIdx = 0, meterW = 44;
+/* App: Schleife läuft nur, solange sich etwas bewegt (Spur, Pegel, Meldungen, Übergänge, Aufnahme-Zeit); bei gestoppter
+   Ausgabe höchstens 30×/s (bridge.js drosselt nur bei laufender Ausgabe). */
+let loopOn = false;
+const moving = () => !APP || toasts.length > 0 || !!tween._target || !!tween._yMax
+  || !(AS && AS.paused) && (FT.frames.length > 0 || hasAudio() || A.lvl > -59.5 || A.peak > -59.5 || !!S.rec);   // eingefroren: Graph und Pegel stehen
+function nextFrame() { if (!moving()) { loopOn = false; if (FT.anim) FT.anim.pause(); return; } if (APP && !S.running) setTimeout(() => requestAnimationFrame(frame), 30); else requestAnimationFrame(frame); }
+function wakeLoop() { if (loopOn) return; loopOn = true; lastRaf = performance.now(); requestAnimationFrame(frame); }
+function frame(now) {
+  const dt = Math.min(now - lastRaf, 250); lastRaf = now;
+  ftAdvance(now); drawTrace(now);
+  audT += dt; if (audT >= 33) { audioStep(audT / 1000, now); audT = 0; paintMeter(); }
+  toastTick(dt);
+  if (!APP) $('#liveT').textContent = fmtTime((now - S.sessionStart) / 1000);
+  if (S.rec) {
+    if (!APP) { const m = model(); if (S.link === 'signal') S.rec.mb += (now - S.rec.last) / 1000 * m.game * 5.53; S.rec.last = now; }
+    if (now - recPaintT >= 250) { // Zahlen höchstens 4×/s ins DOM
+      recPaintT = now; const st = recStats(); setT($('#recLab'), fmtTime(st.sec));
+      setH($('#recState'), `<b>Recording · ${fmtTime(st.sec)} · ${f1.format(st.gb)}${NN}GB</b>`);
+    }
+  } else setH($('#recState'), 'Lossless, about 10 GB a minute');
+  // Vorschau und Hintergrund-Tönung wechseln gemeinsam (alle 6 s; Hintergrund 1,2 s weich)
+  if (!APP && S.link === 'signal' && !S.first && now - pvSwap > 6000) {
+    pvSwap = now; const imgs = $$('.pv-img'), bgs = $$('#wbg img');
+    imgs[pvIdx].classList.remove('on'); bgs[pvIdx].classList.remove('on');
+    pvIdx = (pvIdx + 1) % imgs.length; imgs[pvIdx].classList.add('on'); bgs[pvIdx].classList.add('on');
+  }
+  slow += dt; gpuSlow += dt;
+  if (slow >= 500 && APP) { slow = 0; updateVerdict(); } // App: Zahlen kommen mit jedem Zustand (render in fromApp)
+  else if (slow >= 500) {
+    const g = gpuSlow >= 1000; if (g) gpuSlow = 0;
+    slow = 0; sample(g); updateVerdict();
+    $('#recInfo').textContent = recFreeText().replace(/^[^·]+· /, '');
+    render();
+  }
+  nextFrame();
+}
+function paintMeter() {
+  const has = hasAudio(), w = clamp((A.lvl + 60) / 60, 0, 1), pk = clamp((A.peak + 60) / 60, 0, 1);
+  const key = has + ' ' + Math.round(w * meterW) + ' ' + Math.round(pk * meterW); if (key === meterKey) return; meterKey = key; // nur bei sichtbarer Änderung
+  $('#meter').classList.toggle('none', !has);
+  const o = Math.round((1 - w) * 1000) / 10; $('#mClip').style.transform = `translateX(${-o}%)`; $('#mFill').style.transform = `translateX(${o}%)`;
+  $('#mPeak').style.transform = `translateX(${pk * meterW - 1}px)`;
+}
+
+/* ---------- Start ---------- */
+if (APP) { // bis der erste Zustand da ist: neutral, keine Demo-Werte
+  for (const k in SOURCES) delete SOURCES[k]; for (const k in MONITORS) delete MONITORS[k];
+  $('#srcList').innerHTML = ''; $('#monList').innerHTML = '';
+  Object.assign(S, { running: false, src: null, link: 'verbinden', monitor: null, rec: null, recFolder: '' });
+  FT.frames = []; FT.simT = 0;
+  $$('.app-hide').forEach(e => e.hidden = true);
+  $('#btnScan').textContent = 'Reconnect';
+}
+readColors();
+for (let i = 0; i < 6; i++) sample(true);
+for (let i = 0; i < 40; i++) sample(false);
+FT.simT = performance.now() - 11000;
+verdict = rateNow() || 'ruhig'; pendV = verdict;
+ftAdvance(performance.now());
+render();
+const TESTMODE = /t=/.test(location.hash);
+(function testHook() {
+  const mt = location.hash.match(/t=([^&]+)/); if (!mt || APP) return;
+  kbAct = true;
+  const steps = decodeURIComponent(mt[1]).split(',');
+  for (const st of steps) {
+    const [k, v] = st.split(':');
+    if (k === 'preset') applyPreset(v, true);
+    else if (k === 'mode') S.mode = v, settle();
+    else if (k === 'fps') S.fps = +v, settle();
+    else if (k === 'lag') S.lag = +v, settle();
+    else if (k === 'details') S.details = true;
+    else if (k === 'erw') S.erweitert = true;
+    else if (k === 'all') S.allRates = true;
+    else if (k === 'first') { S.first = +(v || 1); S.running = false; }
+    else if (k === 'link') { S.link = v; S.attempt = 3; }
+    else if (k === 'load') S.load = +v;
+    else if (k === 'menu') S.menu = true;
+    else if (k === 'mongone') { S.monitorGone = true; reflowRates(false); }
+    else if (k === 'win') S.vollbild = false;
+    else if (k === 'stop') S.running = false;
+    else if (k === 'rec') S.rec = { t0: performance.now() - 134000, last: performance.now(), mb: 134 * 30 * 5.53, name: 'fg60_20261208_214503.rec' };
+    else if (k === 'mute') S.muted = true;
+    else if (k === 'remote') S.src = 'remote';
+    else if (k === 'nomic') S.micDenied = true;
+    else if (k === 'orig') S.origLock = true;
+    else if (k === 'ov') S.overlay = v;
+    else if (k === 'bg') { $$('.pv-img').forEach((x, i) => x.classList.toggle('on', i === +v)); $$('#wbg img').forEach((x, i) => x.classList.toggle('on', i === +v)); pvIdx = +v; }
+    else if (k === 'toast') toast('Smooth · 90 fps · Calm');
+    else if (k === 'focus') setTimeout(() => $('#' + v).focus(), 50);
+  }
+  readColors(); for (let i = 0; i < 4; i++) sample(true); verdict = rateNow(); pendV = verdict; FT.frames = []; FT.simT = performance.now() - 12000; ftAdvance(performance.now());
+  render(); drawTrace(performance.now());
+  if (S.rec) { const st = recStats(); $('#recLab').textContent = fmtTime(st.sec); }
+  for (const st of steps) { const [k] = st.split(':'); if (k === 'ton') showTon($('#btnTon')); if (k === 'dirmenu') $('#btnDir').click(); if (k === 'keys') showKeys($('#btnKeys')); if (k === 'mb') showMenuBar($('#mbExtra')); }
+  $$('.pop').forEach(p => p.classList.add('in'));
+  kbAct = false;
+})();
+meterW = $('#meter').offsetWidth || 44;
+new ResizeObserver(() => { meterW = $('#meter').offsetWidth || meterW; }).observe($('#meter'));
+paintTheme();
+if (APP) {
+  fg60App.chrome($('.lights'));
+  addEventListener('error', e => fg60App.send('log', 'Theme v10-glas: ' + e.message + ' @' + e.lineno));
+  liveCv = fg60App.attachPreview($('#pv'));
+  if (!window.fg60NativeGlow) initTint();  // App: Glow kommt nativ (Glow.swift)
+  fg60App.on(st => { fromApp(st); paintTheme(); });
+}
+if (TESTMODE) setTimeout(() => document.documentElement.classList.remove('boot'), 60000);
+else requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('boot')));
+wakeLoop();
+</script>
+</body>
+</html>

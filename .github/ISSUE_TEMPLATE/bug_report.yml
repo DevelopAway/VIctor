@@ -1,0 +1,48 @@
+name: Bug report
+description: Something looks wrong, stutters or does not start.
+labels: [bug]
+body:
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS
+      placeholder: MacBook Pro M3 Pro, macOS 26.2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VIctor version
+      description: Finder → Applications → VIctor → Get Info, or the name of the DMG.
+      placeholder: 26.12.0 (build 1)
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options:
+        - Capture card
+        - PS Remote Play window
+        - chiaki-ng window
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Console, game, capture card, display
+      placeholder: PS5, GTA 6, Elgato 4K X at 1440p, 180 Hz monitor
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For picture problems, a screenshot or a short phone video helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The first lines of ~/Library/Logs/fg60.log and the part around the problem.
+      render: text
