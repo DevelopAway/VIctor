@@ -14,10 +14,11 @@ Paste this into Claude Code, Codex or any other coding agent on your Mac:
 ```text
 Install VIctor on this Mac. First check: Apple silicon and macOS 26 or later, otherwise stop and tell me.
 Download the .dmg of the latest release (browser_download_url from
-https://api.github.com/repos/DevelopAway/VIctor/releases/latest), mount it, copy VIctor.app to /Applications
-(if VIctor is running, ask me before quitting it; replace an older copy), then unmount.
-Run `spctl -a -vv /Applications/VIctor.app`: it must say "source=Notarized Developer ID", otherwise stop.
-Open VIctor and tell me to allow Camera and Microphone when macOS asks.
+https://api.github.com/repos/DevelopAway/VIctor/releases/latest) and mount it.
+Run `spctl -a -vv` on the VIctor.app inside: it must say "source=Notarized Developer ID" and
+"origin=Developer ID Application: Sydney Fesser (384887N3UL)", otherwise unmount and stop.
+Copy VIctor.app to /Applications (if VIctor is running, ask me before quitting it; replace an older copy),
+then unmount. Open VIctor and tell me to allow Camera and Microphone when macOS asks.
 ```
 
 ## Requirements

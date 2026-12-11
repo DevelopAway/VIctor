@@ -1,6 +1,6 @@
 #!/bin/sh
 # Release: builds VIctor, signs it with the Developer ID certificate (hardened runtime, secure timestamp), packs it
-# into dist/VIctor-<version>.dmg, notarizes and staples it. Version and build number come from Info.plist
+# into dist/VIctor-<version>.dmg, notarizes and staples both app and DMG. Version and build number come from Info.plist
 # (tools/bump.sh sets the next ones).
 #
 # Once per Mac: a "Developer ID Application" certificate in the keychain, and the notarization login stored as
@@ -24,6 +24,14 @@ app=.build/VIctor.app
 codesign --force --options runtime --timestamp --entitlements VIctor.entitlements --sign "$id" "$app"
 codesign --verify --strict --deep "$app"
 
+if [ -z "$local" ]; then
+  # The app gets its own ticket: once copied out of the DMG, it must pass Gatekeeper offline too.
+  ditto -c -k --keepParent "$app" .build/VIctor.zip
+  xcrun notarytool submit .build/VIctor.zip --keychain-profile victor-notary --wait
+  rm .build/VIctor.zip
+  xcrun stapler staple "$app"
+fi
+
 dmg=dist/VIctor-$version.dmg
 rm -rf dist/dmg "$dmg"
 mkdir -p dist/dmg
@@ -34,8 +42,6 @@ rm -rf dist/dmg
 codesign --force --timestamp --sign "$id" "$dmg"
 
 if [ -z "$local" ]; then
-  # ponytail: only the DMG gets the ticket stapled; the app copied out of it is checked online on first start.
-  # Staple the app too (notarize a zip of it first) if offline first starts matter.
   xcrun notarytool submit "$dmg" --keychain-profile victor-notary --wait
   xcrun stapler staple "$dmg"
   spctl -a -t open --context context:primary-signature -v "$dmg"
