@@ -7,6 +7,19 @@ for console games: it takes the 30 fps picture of a PS5 or Xbox, from a capture 
 shows a smooth 60 to 180 fps picture, live, at native 1440p. Every extra picture is made on the GPU from the
 two newest real frames, with Apple's optical flow and Metal. Free and open source, for Apple silicon.
 
+## Let your agent install it
+
+Paste this into Claude Code, Codex or any other coding agent on your Mac:
+
+```text
+Install VIctor on this Mac. First check: Apple silicon and macOS 26 or later, otherwise stop and tell me.
+Download the .dmg of the latest release (browser_download_url from
+https://api.github.com/repos/DevelopAway/VIctor/releases/latest), mount it, copy VIctor.app to /Applications
+(if VIctor is running, ask me before quitting it; replace an older copy), then unmount.
+Run `spctl -a -vv /Applications/VIctor.app`: it must say "source=Notarized Developer ID", otherwise stop.
+Open VIctor and tell me to allow Camera and Microphone when macOS asks.
+```
+
 ## Requirements
 
 - A Mac with Apple silicon and macOS 26 or later.
@@ -16,7 +29,7 @@ two newest real frames, with Apple's optical flow and Metal. Free and open sourc
 
 ## Install
 
-Download the DMG from [Releases](../../releases), open it and drag VIctor into Applications.
+Download the DMG of the [latest release](../../releases/latest), open it and drag VIctor into Applications.
 
 On first start macOS asks for:
 
