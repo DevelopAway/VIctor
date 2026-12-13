@@ -19,6 +19,19 @@ final class Stats {
     private var shownTimes: [Double] = [], lastShown = 0.0  // when the display reported showing each frame
     private(set) var dupMax = 0.0, uniqueMin = Double.infinity
     var targetFrameMs = 16.7  // set with the mode
+    /// The display's refresh (ms), set with the display. 120 fps on 180 Hz can only alternate 1 and 2 refreshes (5.6 / 11.1 ms):
+    /// both count as on time there, never 8.3 ms itself. 0: unknown, the target alone counts.
+    var refreshMs = 0.0
+    func onTime(_ gap: Double, target: Double) -> Bool {
+        guard refreshMs > 0 else { return abs(gap - target) < 1.5 }
+        let k = target / refreshMs
+        return [k.rounded(.down), k.rounded(.up)].contains { abs(gap - max($0, 1) * refreshMs) < 1.5 }
+    }
+    /// Capture card: the largest block change of a frame taken as a repeat, and frames only the block rule took as new.
+    private var dupBlockMax = 0.0, dupHitsMax = 0.0
+    func blocks(_ change: Double, hits: Double, duplicate: Bool, rescued: Bool) {
+        lock.lock(); if duplicate { dupBlockMax = max(dupBlockMax, change); dupHitsMax = max(dupHitsMax, hits) }; if rescued { counts["blockNew", default: 0] += 1 }; lock.unlock()
+    }
     private var stageMs: [String: [Double]] = [:]
     /// Display times again, for the control window's frame-time graph: drained by `drainFrames`, not by `report`.
     var keepFrames = false
@@ -78,28 +91,32 @@ final class Stats {
 
     /// Log line, on-screen text and the same as numbers for the last `seconds`, then resets.
     func report(seconds: Double) -> (line: String, hud: String, numbers: StatsNumbers) {
-        lock.lock(); defer { counts = [:]; motionMs = []; ageMs = []; leadMs = []; realMs = []; usedMs = []; shownTimes = []; stageMs = [:]; dupMax = 0; uniqueMin = .infinity; lock.unlock() }
+        lock.lock(); defer { counts = [:]; motionMs = []; ageMs = []; leadMs = []; realMs = []; usedMs = []; shownTimes = []; stageMs = [:]; dupMax = 0; uniqueMin = .infinity; dupBlockMax = 0; dupHitsMax = 0; lock.unlock() }
         func rate(_ k: String) -> Double { Double(counts[k] ?? 0) / seconds }
         func median(_ v: [Double]) -> String { v.isEmpty ? "-" : String(format: "%.1f", v.sorted()[v.count / 2]) }
         /// How unevenly the picture trails the display: half the 5th-to-95th percentile range. This is what motion judder is.
         func spread(_ v: [Double]) -> String { let s = v.sorted(); return s.count < 20 ? "-" : String(format: "%.1f", (s[s.count - 1 - s.count / 20] - s[s.count / 20]) / 2) }
         let uniq = uniqueMin.isFinite ? String(format: "%.2f", uniqueMin) : "-"
+        // A game at 60 fps (a menu) is shown as it comes, one picture per game frame: on time is then every 16.7 ms.
+        let target = rate("unique") >= 38 ? max(targetFrameMs, 1000.0 / 60) : targetFrameMs
+        func onTime(_ gap: Double) -> Bool { self.onTime(gap, target: target) }
         var gaps: [Double] = []
         for t in shownTimes.sorted() { if lastShown > 0, t > lastShown { gaps.append((t - lastShown) * 1000) }; lastShown = max(lastShown, t) }
         gaps.sort()
         // Even pacing = shortest and longest close together. 5th to 95th percentile, so one hiccup does not hide the rest.
         let pacing = gaps.count < 4 ? "-" : String(format: "%.1f-%.1f ms", gaps[gaps.count / 20], gaps[gaps.count - 1 - gaps.count / 20])
         // Share of frames that stayed on screen exactly as long as the mode calls for.
-        let steady = gaps.isEmpty ? "-" : "\(100 * gaps.filter { abs($0 - targetFrameMs) < 1.5 }.count / gaps.count)%"
+        let steady = gaps.isEmpty ? "-" : "\(100 * gaps.filter(onTime).count / gaps.count)%"
         let line = String(format: "in %.1f fps | unique %.1f | out %.1f | motion \(median(motionMs)) ms | shown moment \(median(ageMs)) ms behind (±\(spread(ageMs))) | new frame in the picture after \(median(usedMs)) ms, its moment on screen after \(median(realMs)) ms | drawn \(median(leadMs)) ms ahead | ", rate("in"), rate("unique"), rate("out"))
             + "frame time \(pacing), \(steady) on time | diff: dupMax \(String(format: "%.2f", dupMax)) uniqueMin \(uniq)"
+            + " | blocks: dupMax \(String(format: "%.2f", dupBlockMax)) hits \(String(format: "%.3f", dupHitsMax)) new \(counts["blockNew"] ?? 0)"
             + " | stalls card \(counts["stallCard"] ?? 0) field \(counts["stallField"] ?? 0) still \(counts["still"] ?? 0) jumps \(counts["jump"] ?? 0)"
         let hud = String(format: "\(stand)  ACHTE AUF: \(standNote.replacingOccurrences(of: "%", with: "%%"))\nGAME  %2.0f fps\nOUT   %2.0f fps\nMOTION  \(median(motionMs)) ms\nSHOWN MOMENT  \(median(ageMs)) ms behind the display\nNEW FRAME IN THE PICTURE  \(median(usedMs)) ms after it arrived\nFRAME TIME \(pacing)  \(steady.replacingOccurrences(of: "%", with: "%%")) on time\nCAPTURE  %2.0f fps",
                          rate("unique"), rate("out"), rate("in"))
             + "\nSTALLS  \(stallTimes.filter { CACurrentMediaTime() - $0 < 60 }.count)  JUMPS  \(jumpTimes.filter { CACurrentMediaTime() - $0 < 60 }.count)  in the last minute"
         func number(_ v: [Double]) -> Double? { v.isEmpty ? nil : v.sorted()[v.count / 2] }
         var numbers = StatsNumbers(game: rate("unique"), out: rate("out"), capture: rate("in"))
-        numbers.punkt = gaps.isEmpty ? nil : 100 * Double(gaps.filter { abs($0 - targetFrameMs) < 1.5 }.count) / Double(gaps.count)
+        numbers.punkt = gaps.isEmpty ? nil : 100 * Double(gaps.filter(onTime).count) / Double(gaps.count)
         (numbers.used, numbers.real, numbers.motion, numbers.lead, numbers.age) = (number(usedMs), number(realMs), number(motionMs), number(leadMs), number(ageMs))
         for (k, v) in stageMs { numbers.stages[k] = number(v) }
         return (line, hud, numbers)

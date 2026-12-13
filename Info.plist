@@ -10,8 +10,8 @@
     <key>CFBundleDisplayName</key><string>VIctor</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <!-- Version YY.M.PATCH (26.12.0 = first release of December 2026) and build number +1 per release: tools/bump.sh -->
-    <key>CFBundleShortVersionString</key><string>26.12.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>26.12.1</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>NSHumanReadableCopyright</key><string>© 2026 Sydney Fesser</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSHighResolutionCapable</key><true/>

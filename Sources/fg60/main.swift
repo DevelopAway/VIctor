@@ -166,6 +166,7 @@ final class Pipeline {
     private var recentDiffs: [Double] = []  // differences of the last 8 new frames, for `PairStats.kind`
     private var period = 1.0 / 30         // running estimate of the time between new frames
     private var still = false             // told the renderer the picture stands still
+    private var afterBig = false          // the frame just before was new and changed a lot (>= the threshold): play at 30 fps
     /// A capture card (HDMI, lossless): a repeat differs only by the card's noise. Elgato 4K X, `dupMax` of all 7 live logs
     /// (4000 s): repeats 0.14-0.25 (peak 0.22), almost nothing at 0.26-0.36, then a pile at 0.38-0.40 = real frames of calm
     /// scenes dropped just under 0.4 (113 s). Real frames of the main recording: 0.46 and up. So 0.3, without the ratio rule.
@@ -193,7 +194,7 @@ final class Pipeline {
     func ingest(_ frame: CVPixelBuffer, arrival: Double? = nil) {
         stats.add("in")
         countLock.lock(); count += 1; let fresh = resetPending; resetPending = false; countLock.unlock()
-        if fresh { last = nil; recent = []; uniqueDiffs = (0, 0); recentDiffs = []; period = 1.0 / 30; still = false }
+        if fresh { last = nil; recent = []; uniqueDiffs = (0, 0); recentDiffs = []; period = 1.0 / 30; still = false; afterBig = false }
         guard CVPixelBufferGetWidth(frame) == frameW, CVPixelBufferGetHeight(frame) == frameH,
               CVPixelBufferGetPixelFormatType(frame) == pixelFormat else {
             die("Source delivered \(CVPixelBufferGetWidth(frame))x\(CVPixelBufferGetHeight(frame)), expected \(frameW)x\(frameH) 4:2:0.")
@@ -209,9 +210,15 @@ final class Pipeline {
             // also a repeat if it changed far less than the last two real frames did.
             // Not for a capture card: when the camera comes to rest the real frames (0.6-0.8 apart, film grain) fall below 0.2x the
             // moving frames' 6-20, and the picture froze for 66-500 ms until the change added up (23 times in the live recording).
-            let duplicate = difference < (lossless ? losslessThreshold : max(dedupThreshold, dedupRatio * min(uniqueDiffs.0, uniqueDiffs.1)))
+            let soft = !afterBig && PairStats.softMean > 0 && difference >= PairStats.softMean && pair.blockMax >= PairStats.softBlock
+            let blockNew = lossless && ((PairStats.blockNew > 0 && pair.blockMax >= PairStats.blockNew)
+                                        || (PairStats.blockHitsNew > 0 && pair.blockHits >= PairStats.blockHitsNew) || soft)
+            let duplicate = !blockNew && difference < (lossless ? losslessThreshold : max(dedupThreshold, dedupRatio * min(uniqueDiffs.0, uniqueDiffs.1)))
             stats.difference(difference, duplicate: duplicate)
+            if lossless { stats.blocks(pair.blockMax, hits: pair.blockHits, duplicate: duplicate, rescued: blockNew && difference < losslessThreshold) }
+            if lossless, PairStats.blockLog { print(String(format: "frame %.3f mean %.3f block %.2f hits %.3f %@", now, difference, pair.blockMax, pair.blockHits, duplicate ? "repeat" : "new")) }
             if showDiffs { print(String(format: "%.2f", difference), terminator: duplicate ? " " : "* ") }
+            afterBig = !duplicate && difference >= losslessThreshold
             if duplicate {  // a 30 fps game arrives as 60 Hz with every frame doubled
                 // No new frame when one was due: the picture stands still. Stop predicting motion.
                 if !still, now - last.arrival > 1.25 * period {
@@ -459,7 +466,7 @@ renderThread.name = "fg60.render"
 renderThread.qualityOfService = .userInteractive
 renderThread.start()
 func followDisplay() {
-    displayHz = max((window.screen ?? NSScreen.main!).maximumFramesPerSecond, 60)
+    displayHz = max((window.screen ?? NSScreen.main!).maximumFramesPerSecond, 60); stats.refreshMs = 1000.0 / Double(displayHz)
     displayLink.preferredFrameRateRange = CAFrameRateRange(minimum: Float(displayHz), maximum: Float(displayHz), preferred: Float(displayHz))
     metalLink?.preferredFrameRateRange = displayLink.preferredFrameRateRange
     renderer.resetQueue(view.metalLayer, fullscreen: window.styleMask == [.borderless])  // isFullscreen is declared below
@@ -596,7 +603,7 @@ func setFps(_ fps: Int) {
     }
     hudNote = ""
     targetFps = fps
-    stats.targetFrameMs = 1000.0 / Double(fps)
+    stats.targetFrameMs = 1000.0 / Double(fps); stats.refreshMs = 1000.0 / Double(displayHz)
     updateHud()
     print("Output \(fps) fps")
 }

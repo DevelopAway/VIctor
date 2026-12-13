@@ -449,6 +449,8 @@ struct PairStats {
     var fitted = 0.0      // RMS of b after the best gain and offset from a, over the RMS of a - b (0...1): small in a fade to/from black
     var still = 0.0       // share of textured samples (edges, text) that did not change at all (<= 2): a picture standing still
     var brightness = 0.0  // mean luma of b minus mean luma of a
+    var blockMax = 0.0    // largest mean |a - b| of a 64 x 64 px block (0-255): a small part of the picture that changed
+    var blockHits = 0.0   // largest share of a block's samples that changed by 3 or more (0...1): the card's noise is 1-2
 
     init() {}
 
@@ -480,6 +482,23 @@ struct PairStats {
     /// 2 a plain cross-fade). Weapon wheel opening (blur ramp), 2x artifact %: S14 6.89 / 8.87, cross-fade 7.34 / 9.73,
     /// nearer frame 4.11 / 6.11; fights and driving had no such pair (7825-7850, 10200-10230, 260-310 equal for 0/1/2).
     static let doubtKind = Int(env["FG_DOUBT"] ?? "") ?? 1
+    /// FG_BLOCKNEW=<levels>: from a capture card, a frame is also new when one 64 x 64 px block changed by that much on
+    /// average, however little the whole picture did (menus: a highlight, a cursor; ffmpeg mpdecimate decides by 8 x 8
+    /// blocks the same way). The card's noise on a repeat is ~0.1 per pixel (S33 live log). 0: off, the mean alone decides.
+    static let blockNew = Double(env["FG_BLOCKNEW"] ?? "") ?? (UserDefaults.standard.object(forKey: "blockNew") as? Double) ?? 2
+    /// FG_BLOCKHITS=<share>: also new when that share of one block's samples changed by 3 levels or more. A menu's slow
+    /// background moves every block by ~2 on average (S34 live log: repeats kept at 1.91-1.98, stuttering at 1-5 frames a
+    /// second); the card's noise (1-2 levels) never reaches 3. 0: off. Both also from `defaults write <app> blockNew|blockHits`.
+    /// S35 live log: 1406 repeats in play never had a single sample changed by 3; menu frames had up to 6 of 64. So 2 of 64.
+    static let blockHitsNew = Double(env["FG_BLOCKHITS"] ?? "") ?? (UserDefaults.standard.object(forKey: "blockHits") as? Double) ?? 0.03
+    /// FG_SOFTMEAN / FG_SOFTBLOCK: a slow 60 fps menu changes each frame by mean 0.12-0.28 and block 0.45-0.9 (S35 live log,
+    /// 636 frames); a repeat of the card by mean 0.06-0.11, block 0.2-0.45. Both together: 629 of 636 menu frames new, 2 of
+    /// 1406 repeats in play wrongly new. Not right after a frame that changed a lot (`soft` false: the 30 fps cadence of play
+    /// says this one is its repeat), which leaves those 2 out. 0: off.
+    static let softMean = Double(env["FG_SOFTMEAN"] ?? "") ?? (UserDefaults.standard.object(forKey: "softMean") as? Double) ?? 0.13
+    static let softBlock = Double(env["FG_SOFTBLOCK"] ?? "") ?? (UserDefaults.standard.object(forKey: "softBlock") as? Double) ?? 0.45
+    /// `defaults write <app> blockLog -bool YES`: one line per capture-card frame (mean, block, hits, new or repeat), for tuning.
+    static let blockLog = UserDefaults.standard.bool(forKey: "blockLog")
 
     init(_ a: CVPixelBuffer, _ b: CVPixelBuffer) {
         CVPixelBufferLockBaseAddress(a, .readOnly); CVPixelBufferLockBaseAddress(b, .readOnly)
@@ -489,18 +508,25 @@ struct PairStats {
         let rowA = CVPixelBufferGetBytesPerRowOfPlane(a, 0), rowB = CVPixelBufferGetBytesPerRowOfPlane(b, 0)
         var ha = [Int](repeating: 0, count: 32), hb = ha
         var sd = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0, textured = 0, unchanged = 0
-        ha.withUnsafeMutableBufferPointer { ha in hb.withUnsafeMutableBufferPointer { hb in
+        let bw = (frameW + 63) / 64
+        var bs = [Int](repeating: 0, count: bw * ((frameH + 63) / 64)), bn = bs, bh = bs  // per 64 x 64 px block: sum of |a - b|, samples, changed by >= 3
+        ha.withUnsafeMutableBufferPointer { ha in hb.withUnsafeMutableBufferPointer { hb in bs.withUnsafeMutableBufferPointer { bs in bn.withUnsafeMutableBufferPointer { bn in bh.withUnsafeMutableBufferPointer { bh in
             for y in stride(from: 4, to: frameH - 8, by: 8) {
-                let ra = pa + y * rowA, rb = pb + y * rowB
+                let ra = pa + y * rowA, rb = pb + y * rowB, brow = (y >> 6) * bw
                 for x in stride(from: 4, to: frameW - 8, by: 8) {
                     let va = Int(ra[x]), vb = Int(rb[x]), d = abs(va - vb)
                     sd += d; sa += va; sb += vb; saa += va * va; sbb += vb * vb; sab += va * vb; n += 1
+                    bs[brow + (x >> 6)] += d; bn[brow + (x >> 6)] += 1; if d >= 3 { bh[brow + (x >> 6)] += 1 }
                     ha[va >> 3] += 1; hb[vb >> 3] += 1
                     // Texture in a: the next sample right and below differ (8 px apart, as in the Python study).
                     if abs(Int(ra[x + 8]) - va) + abs(Int(ra[x + 8 * rowA]) - va) > 12 { textured += 1; if d <= 2 { unchanged += 1 } }
                 }
             }
-        } }
+        } } } } }
+        // Edge blocks with only a few samples left out: one changed sample would count as a whole block.
+        for i in bs.indices where bn[i] >= 16 {
+            blockMax = max(blockMax, Double(bs[i]) / Double(bn[i])); blockHits = max(blockHits, Double(bh[i]) / Double(bn[i]))
+        }
         let N = Double(n), ma = Double(sa) / N, mb = Double(sb) / N
         let va = Double(saa) / N - ma * ma, vb = Double(sbb) / N - mb * mb, cov = Double(sab) / N - ma * mb
         let rmsDiff = (Double(saa + sbb - 2 * sab) / N).squareRoot()
